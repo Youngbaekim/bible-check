@@ -41,7 +41,7 @@
   .controls{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;}
   .ctrl-row{display:flex;gap:9px;align-items:center;flex-wrap:wrap;}
   .ctrl-row+.ctrl-row{margin-top:10px;}
-  label.lbl{font-size:13px;font-weight:600;color:var(--muted);min-width:48px;}
+  label.lbl{font-size:13px;font-weight:600;color:var(--muted);min-width:48px;white-space:nowrap;}
   select,input[type=text]{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);
        border-radius:8px;background:var(--card);color:var(--ink);}
   select{min-width:96px;max-width:40%;} input.name-new{flex:1 1 60px;min-width:0;}
@@ -51,7 +51,7 @@
   button.ghost{background:var(--line);color:var(--ink);}
 
   .tabs{display:flex;gap:6px;flex:1;}
-  .tab{flex:1;text-align:center;padding:8px 4px;border-radius:8px;background:var(--line);color:var(--ink);
+  .tab{flex:1;text-align:center;padding:7px 2px;white-space:nowrap;border-radius:8px;background:var(--line);color:var(--ink);
        font-weight:600;font-size:12px;cursor:pointer;border:1.5px solid transparent;}
   .tab .big{display:block;font-size:14.5px;} .tab .sm{font-size:9.5px;color:var(--muted);}
   .tab.active{background:var(--ink);color:var(--bg);border-color:var(--ink);}
@@ -61,8 +61,9 @@
   .stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 10px;text-align:center;}
   .stat .v{font-size:17px;font-weight:700;line-height:1.2;} .stat .k{font-size:10.5px;color:var(--muted);margin-top:1px;word-break:keep-all;}
   .stat.click{cursor:pointer;position:relative;} .stat.click:active{transform:scale(.97);}
-  .stat.click .k::after{content:' ›';opacity:.7;}
-  .stat .k2{font-size:9.5px;color:var(--muted);opacity:.85;margin-top:1px;word-break:keep-all;line-height:1.3;}
+  #statLast .k::after,#statRound .k::after{content:' ›';opacity:.7;}
+  .stat .k{white-space:nowrap;letter-spacing:-.2px;}
+  #statLast{flex:.95;} #statPct{flex:1.25;} #statRound{flex:.9;}
   .stat.alert .v{color:var(--sun);} .stat.fresh .v{color:#5c9a54;}
   .bar{height:7px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:9px;}
   .bar>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold-soft),var(--gold));transition:width .3s;}
@@ -70,11 +71,14 @@
   .verse{background:var(--row-alt);border-left:3px solid var(--gold);padding:8px 12px;margin:12px 0 4px;
        font-size:12px;color:var(--muted);font-style:italic;border-radius:0 8px 8px 0;}
 
-  .seg{margin-top:12px;}
-  .seg-hdr{background:var(--ink);color:var(--bg);font-weight:700;font-size:12.5px;padding:6px 12px;
+  .book{margin-top:12px;}
+  .book-hdr{background:var(--ink);color:var(--bg);font-weight:700;font-size:13px;padding:6px 12px;
        border-radius:8px 8px 0 0;display:flex;justify-content:space-between;align-items:center;}
-  .seg-hdr .rng{font-size:10.5px;font-weight:400;opacity:.72;}
-  .seg-body{background:var(--card);border:1px solid var(--line);border-top:none;border-radius:0 0 8px 8px;overflow:hidden;}
+  .book-hdr .rng{font-size:10.5px;font-weight:400;opacity:.72;}
+  .book-body{background:var(--card);border:1px solid var(--line);border-top:none;border-radius:0 0 8px 8px;
+       padding:8px 10px;display:flex;flex-wrap:wrap;gap:4px;}
+  .daymark{height:28px;padding:0 7px;border-radius:6px;background:var(--sat);color:#fff;font-size:11px;font-weight:700;
+       display:inline-flex;align-items:center;white-space:nowrap;user-select:none;-webkit-user-select:none;letter-spacing:-.2px;}
   .bookgroup{display:flex;flex-wrap:wrap;align-items:center;padding:5px 10px;border-bottom:1px solid var(--line);}
   .bookgroup:last-child{border-bottom:none;}
   .bookname{flex:0 0 auto;font-size:12px;font-weight:700;width:88px;}
@@ -85,8 +89,8 @@
   .chip.on{background:var(--gold);border-color:var(--gold);color:#fff;font-weight:700;}
 
   body.dragging{cursor:pointer;user-select:none;-webkit-user-select:none;}
-  .bookgroup.flash{animation:flash 1.6s ease-out;}
-  @keyframes flash{0%,30%{background:rgba(201,171,109,.35);}100%{background:transparent;}}
+  .pulse{animation:pulse 2.2s ease-out;}
+  @keyframes pulse{0%,45%{box-shadow:0 0 0 3px var(--sun);transform:scale(1.08);}100%{box-shadow:0 0 0 0 transparent;transform:none;}}
   .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:80;padding:20px;}
   .modal-bg.show{display:flex;}
   .modal{background:var(--card);color:var(--ink);border-radius:14px;padding:20px 20px 16px;width:100%;max-width:360px;
@@ -99,7 +103,12 @@
   .ctable{width:100%;border-collapse:collapse;font-size:13.5px;}
   .ctable th,.ctable td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;}
   .ctable th{color:var(--muted);font-size:12px;font-weight:600;}
+  .stat .v{white-space:nowrap;} .tab .sm{white-space:nowrap;}
   @media (max-width:480px){ .stat{padding:8px 5px;} .stat .v{font-size:15.5px;} label.lbl{min-width:40px;} }
+  @media (max-width:400px){ .stat .v{font-size:14px;letter-spacing:-.3px;} .stat .k{font-size:10px;}
+    select{max-width:34%;min-width:80px;padding:7px 6px;} .name-row button{padding:7px 10px;} label.lbl{display:none;}
+    .summary{gap:5px;} .stat{padding:8px 3px;min-width:0;}
+    .ctrl-row{gap:6px;} .tab .sm{font-size:9px;letter-spacing:-.3px;} }
   .status{text-align:center;font-size:12.5px;color:var(--muted);padding:26px;}
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(80px);
        background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:all .25s;z-index:60;}
@@ -126,16 +135,17 @@
     <div class="ctrl-row">
       <label class="lbl">플랜</label>
       <div class="tabs">
-        <div class="tab" data-plan="30"><span class="big">1개월</span><span class="sm">~40장/일</span></div>
-        <div class="tab active" data-plan="90"><span class="big">3개월</span><span class="sm">~13장/일</span></div>
-        <div class="tab" data-plan="180"><span class="big">6개월</span><span class="sm">~7장/일</span></div>
-        <div class="tab" data-plan="365"><span class="big">1년</span><span class="sm">~3장/일</span></div>
+        <div class="tab" data-plan="30"><span class="big">30일</span></div>
+        <div class="tab active" data-plan="90"><span class="big">90일</span></div>
+        <div class="tab" data-plan="100"><span class="big">100일</span></div>
+        <div class="tab" data-plan="180"><span class="big">180일</span></div>
+        <div class="tab" data-plan="365"><span class="big">365일</span></div>
       </div>
     </div>
   </div>
   <div class="summary">
-    <div class="stat" id="statLast"><div class="v" id="lastV">—</div><div class="k">마지막 읽기</div></div>
-    <div class="stat click" id="statPct" title="마지막 체크 위치로 이동"><div class="v" id="pctV">0%</div><div class="k">진행률</div><div class="k2" id="roundStartV">현재회차 시작일: —</div></div>
+    <div class="stat click" id="statLast" title="오늘 읽을 Day로 이동"><div class="v" id="lastV">—</div><div class="k">마지막 읽기</div></div>
+    <div class="stat click" id="statPct" title="마지막 체크 위치로 이동"><div class="v" id="pctV">0%</div><div class="k" id="roundStartV">시작: —</div></div>
     <div class="stat"><div class="v" id="cntV">0 / 1189</div><div class="k">읽은 장</div></div>
     <div class="stat click" id="statRound" title="완독 기록 보기"><div class="v" id="roundV">0독</div><div class="k">현재 완독</div></div>
   </div>
@@ -179,7 +189,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     if(mq&&mq.addEventListener)mq.addEventListener("change",paint);
   })();
 </script>
-<script>const BIBLE={"books":[{"n":"창세기","c":50},{"n":"출애굽기","c":40},{"n":"레위기","c":27},{"n":"민수기","c":36},{"n":"신명기","c":34},{"n":"여호수아","c":24},{"n":"사사기","c":21},{"n":"룻기","c":4},{"n":"사무엘상","c":31},{"n":"사무엘하","c":24},{"n":"열왕기상","c":22},{"n":"열왕기하","c":25},{"n":"역대상","c":29},{"n":"역대하","c":36},{"n":"에스라","c":10},{"n":"느헤미야","c":13},{"n":"에스더","c":10},{"n":"욥기","c":42},{"n":"시편","c":150},{"n":"잠언","c":31},{"n":"전도서","c":12},{"n":"아가","c":8},{"n":"이사야","c":66},{"n":"예레미야","c":52},{"n":"예레미야애가","c":5},{"n":"에스겔","c":48},{"n":"다니엘","c":12},{"n":"호세아","c":14},{"n":"요엘","c":3},{"n":"아모스","c":9},{"n":"오바댜","c":1},{"n":"요나","c":4},{"n":"미가","c":7},{"n":"나훔","c":3},{"n":"하박국","c":3},{"n":"스바냐","c":3},{"n":"학개","c":2},{"n":"스가랴","c":14},{"n":"말라기","c":4},{"n":"마태복음","c":28},{"n":"마가복음","c":16},{"n":"누가복음","c":24},{"n":"요한복음","c":21},{"n":"사도행전","c":28},{"n":"로마서","c":16},{"n":"고린도전서","c":16},{"n":"고린도후서","c":13},{"n":"갈라디아서","c":6},{"n":"에베소서","c":6},{"n":"빌립보서","c":4},{"n":"골로새서","c":4},{"n":"데살로니가전서","c":5},{"n":"데살로니가후서","c":3},{"n":"디모데전서","c":6},{"n":"디모데후서","c":4},{"n":"디도서","c":3},{"n":"빌레몬서","c":1},{"n":"히브리서","c":13},{"n":"야고보서","c":5},{"n":"베드로전서","c":5},{"n":"베드로후서","c":3},{"n":"요한일서","c":5},{"n":"요한이서","c":1},{"n":"요한삼서","c":1},{"n":"유다서","c":1},{"n":"요한계시록","c":22}],"totalChapters":1189,"planDays":{"30":30,"90":90,"180":180,"365":365},"segments":{"30":[0,36,71,104,133,165,205,243,282,310,343,382,422,467,525,555,630,668,723,771,811,848,902,947,971,994,1018,1047,1089,1139],"90":[0,14,26,36,46,59,71,82,94,104,115,124,133,143,154,165,180,193,205,216,229,243,254,269,282,292,301,310,321,332,343,353,366,382,397,410,422,438,452,467,480,505,525,541,547,555,582,600,630,642,654,668,688,707,723,743,756,771,785,797,811,824,836,848,859,879,902,923,938,947,955,963,971,979,985,994,1001,1008,1018,1027,1037,1047,1060,1074,1089,1103,1120,1139,1153,1170],"180":[0,7,14,21,26,31,36,41,46,52,59,65,71,77,82,87,94,99,104,110,115,119,124,128,133,139,143,149,154,158,165,172,180,185,193,198,205,211,216,221,229,235,243,250,254,261,269,276,282,287,292,297,301,305,310,315,321,327,332,339,343,347,353,360,366,373,382,390,397,404,410,417,422,427,438,445,452,459,467,473,480,496,505,515,525,537,541,545,547,550,555,567,582,591,600,614,630,636,642,648,654,660,668,680,688,698,707,716,723,732,743,750,756,764,771,777,785,793,797,803,811,817,824,830,836,842,848,853,859,868,879,889,902,911,923,933,938,942,947,952,955,959,963,967,971,975,979,982,985,990,994,997,1001,1004,1008,1012,1018,1023,1027,1032,1037,1042,1047,1054,1060,1068,1074,1080,1089,1096,1103,1110,1120,1129,1139,1145,1153,1161,1170,1180],"365":[0,4,7,10,14,18,21,24,25,28,30,32,35,38,41,43,45,48,51,55,58,61,64,67,70,73,76,78,80,84,86,89,92,95,98,101,103,105,108,111,114,116,118,120,122,124,126,128,131,133,137,139,143,144,147,149,151,154,157,159,162,165,169,173,177,181,182,185,189,193,196,198,202,205,208,210,213,216,219,221,224,229,231,234,238,242,246,250,252,254,256,260,264,268,270,274,279,281,284,286,289,292,293,296,298,300,303,304,306,309,311,313,317,319,322,326,328,331,334,337,339,342,344,345,347,350,354,357,361,364,367,371,374,378,383,387,391,395,398,401,405,407,411,413,417,420,422,425,427,432,438,442,445,448,452,455,458,463,466,469,472,475,478,486,494,498,504,510,514,518,523,529,535,537,540,541,543,545,546,548,550,551,559,565,569,579,583,589,593,597,602,608,616,621,626,631,634,637,640,643,646,649,651,654,657,661,665,669,675,680,684,689,693,698,703,708,712,716,720,723,727,732,738,743,747,750,752,756,760,763,768,771,774,777,780,784,789,793,795,796,800,802,806,810,813,817,819,823,826,829,832,835,837,841,844,847,849,852,854,857,861,864,871,877,881,886,891,898,903,908,913,919,925,930,934,936,939,941,942,945,948,950,952,954,955,957,959,962,963,966,967,969,971,973,974,976,978,980,982,983,985,987,990,992,994,995,997,998,1001,1003,1004,1006,1008,1009,1012,1015,1017,1020,1022,1025,1027,1028,1031,1033,1036,1038,1040,1043,1046,1049,1052,1055,1058,1062,1065,1069,1072,1076,1077,1081,1086,1090,1094,1097,1101,1104,1107,1111,1116,1121,1125,1130,1135,1140,1143,1145,1149,1153,1157,1162,1166,1170,1176,1181,1185]}};</script>
+<script>const BIBLE={"books":[{"n":"창세기","c":50},{"n":"출애굽기","c":40},{"n":"레위기","c":27},{"n":"민수기","c":36},{"n":"신명기","c":34},{"n":"여호수아","c":24},{"n":"사사기","c":21},{"n":"룻기","c":4},{"n":"사무엘상","c":31},{"n":"사무엘하","c":24},{"n":"열왕기상","c":22},{"n":"열왕기하","c":25},{"n":"역대상","c":29},{"n":"역대하","c":36},{"n":"에스라","c":10},{"n":"느헤미야","c":13},{"n":"에스더","c":10},{"n":"욥기","c":42},{"n":"시편","c":150},{"n":"잠언","c":31},{"n":"전도서","c":12},{"n":"아가","c":8},{"n":"이사야","c":66},{"n":"예레미야","c":52},{"n":"예레미야애가","c":5},{"n":"에스겔","c":48},{"n":"다니엘","c":12},{"n":"호세아","c":14},{"n":"요엘","c":3},{"n":"아모스","c":9},{"n":"오바댜","c":1},{"n":"요나","c":4},{"n":"미가","c":7},{"n":"나훔","c":3},{"n":"하박국","c":3},{"n":"스바냐","c":3},{"n":"학개","c":2},{"n":"스가랴","c":14},{"n":"말라기","c":4},{"n":"마태복음","c":28},{"n":"마가복음","c":16},{"n":"누가복음","c":24},{"n":"요한복음","c":21},{"n":"사도행전","c":28},{"n":"로마서","c":16},{"n":"고린도전서","c":16},{"n":"고린도후서","c":13},{"n":"갈라디아서","c":6},{"n":"에베소서","c":6},{"n":"빌립보서","c":4},{"n":"골로새서","c":4},{"n":"데살로니가전서","c":5},{"n":"데살로니가후서","c":3},{"n":"디모데전서","c":6},{"n":"디모데후서","c":4},{"n":"디도서","c":3},{"n":"빌레몬서","c":1},{"n":"히브리서","c":13},{"n":"야고보서","c":5},{"n":"베드로전서","c":5},{"n":"베드로후서","c":3},{"n":"요한일서","c":5},{"n":"요한이서","c":1},{"n":"요한삼서","c":1},{"n":"유다서","c":1},{"n":"요한계시록","c":22}],"totalChapters":1189,"planDays":{"30":30,"90":90,"180":180,"365":365,"100":100},"segments":{"30":[0,36,71,104,133,165,205,243,282,310,343,382,422,467,525,555,630,668,723,771,811,848,902,947,971,994,1018,1047,1089,1139],"90":[0,14,26,36,46,59,71,82,94,104,115,124,133,143,154,165,180,193,205,216,229,243,254,269,282,292,301,310,321,332,343,353,366,382,397,410,422,438,452,467,480,505,525,541,547,555,582,600,630,642,654,668,688,707,723,743,756,771,785,797,811,824,836,848,859,879,902,923,938,947,955,963,971,979,985,994,1001,1008,1018,1027,1037,1047,1060,1074,1089,1103,1120,1139,1153,1170],"100":[0,13,24,32,42,52,64,75,84,95,104,114,122,130,140,149,157,169,182,194,205,215,225,238,251,261,274,285,294,302,310,320,330,341,348,360,372,387,400,412,422,436,449,463,474,496,514,532,542,548,555,581,598,623,637,648,658,675,692,709,723,741,753,768,779,793,802,815,827,837,848,858,876,894,914,933,941,950,956,964,971,977,984,992,998,1004,1011,1021,1029,1038,1047,1059,1071,1083,1097,1110,1127,1143,1156,1172],"180":[0,7,14,21,26,31,36,41,46,52,59,65,71,77,82,87,94,99,104,110,115,119,124,128,133,139,143,149,154,158,165,172,180,185,193,198,205,211,216,221,229,235,243,250,254,261,269,276,282,287,292,297,301,305,310,315,321,327,332,339,343,347,353,360,366,373,382,390,397,404,410,417,422,427,438,445,452,459,467,473,480,496,505,515,525,537,541,545,547,550,555,567,582,591,600,614,630,636,642,648,654,660,668,680,688,698,707,716,723,732,743,750,756,764,771,777,785,793,797,803,811,817,824,830,836,842,848,853,859,868,879,889,902,911,923,933,938,942,947,952,955,959,963,967,971,975,979,982,985,990,994,997,1001,1004,1008,1012,1018,1023,1027,1032,1037,1042,1047,1054,1060,1068,1074,1080,1089,1096,1103,1110,1120,1129,1139,1145,1153,1161,1170,1180],"365":[0,4,7,10,14,18,21,24,25,28,30,32,35,38,41,43,45,48,51,55,58,61,64,67,70,73,76,78,80,84,86,89,92,95,98,101,103,105,108,111,114,116,118,120,122,124,126,128,131,133,137,139,143,144,147,149,151,154,157,159,162,165,169,173,177,181,182,185,189,193,196,198,202,205,208,210,213,216,219,221,224,229,231,234,238,242,246,250,252,254,256,260,264,268,270,274,279,281,284,286,289,292,293,296,298,300,303,304,306,309,311,313,317,319,322,326,328,331,334,337,339,342,344,345,347,350,354,357,361,364,367,371,374,378,383,387,391,395,398,401,405,407,411,413,417,420,422,425,427,432,438,442,445,448,452,455,458,463,466,469,472,475,478,486,494,498,504,510,514,518,523,529,535,537,540,541,543,545,546,548,550,551,559,565,569,579,583,589,593,597,602,608,616,621,626,631,634,637,640,643,646,649,651,654,657,661,665,669,675,680,684,689,693,698,703,708,712,716,720,723,727,732,738,743,747,750,752,756,760,763,768,771,774,777,780,784,789,793,795,796,800,802,806,810,813,817,819,823,826,829,832,835,837,841,844,847,849,852,854,857,861,864,871,877,881,886,891,898,903,908,913,919,925,930,934,936,939,941,942,945,948,950,952,954,955,957,959,962,963,966,967,969,971,973,974,976,978,980,982,983,985,987,990,992,994,995,997,998,1001,1003,1004,1006,1008,1009,1012,1015,1017,1020,1022,1025,1027,1028,1031,1033,1036,1038,1040,1043,1046,1049,1052,1055,1058,1062,1065,1069,1072,1076,1077,1081,1086,1090,1094,1097,1101,1104,1107,1111,1116,1121,1125,1130,1135,1140,1143,1145,1149,1153,1157,1162,1166,1170,1176,1181,1185]}};</script>
 <script>
   var flat=[], bookStart=[], curPlan='90', curName='', checkedSet={}, lastDate='', lastIndex=-1, completions=[], roundStart='', cbSeq=0;
   var TOTAL=BIBLE.totalChapters;
@@ -252,6 +262,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
       });
     });
     document.getElementById('statPct').addEventListener('click',function(){ scrollToLast(true); });
+    document.getElementById('statLast').addEventListener('click',goToday);
     document.getElementById('statRound').addEventListener('click',showCompletions);
   }
 
@@ -272,7 +283,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
       if(reqName!==curName)return;
       checkedSet={}; (st.checked||[]).forEach(function(gi){checkedSet[gi]=true;});
       lastDate=st.lastDate||''; lastIndex=(st.lastIndex==null?-1:+st.lastIndex); completions=st.completions||[]; roundStart=st.roundStart||'';
-      if(st.plan){curPlan=st.plan;document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('active',t.getAttribute('data-plan')===curPlan);});}
+      if(st.plan&&BIBLE.segments[st.plan]){curPlan=st.plan;document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('active',t.getAttribute('data-plan')===curPlan);});}
       render(); scrollToLast(false);
     }).catch(function(err){ document.getElementById('area').innerHTML='<div class="status">불러오기 실패: '+esc(err.message)+'</div>'; });
   }
@@ -280,39 +291,61 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   function render(){
     var area=document.getElementById('area');
     if(!curName){area.innerHTML='<div class="status">먼저 참여자 이름을 추가하거나 선택하세요.</div>';updateSummary();return;}
-    var starts=BIBLE.segments[curPlan], bounds=starts.concat([flat.length]), html='';
-    for(var s=0;s<starts.length;s++){
-      var from=bounds[s],to=bounds[s+1],fc=flat[from],lc=flat[to-1];
-      html+='<div class="seg"><div class="seg-hdr"><span>Day '+(s+1)+'</span><span class="rng">'+chapLabel(fc)+' ~ '+chapLabel(lc)+'</span></div><div class="seg-body">';
-      var i=from;
-      while(i<to){
-        var bi=flat[i].bi,chips='';
-        while(i<to&&flat[i].bi===bi){var g=flat[i];chips+='<div class="chip'+(checkedSet[g.gi]?' on':'')+'" data-gi="'+g.gi+'">'+g.ch+'</div>';i++;}
-        html+='<div class="bookgroup"><span class="bookname">'+BIBLE.books[bi].n+'</span><span class="chips">'+chips+'</span></div>';
+    var starts=BIBLE.segments[curPlan], dayAt={}, html='';
+    starts.forEach(function(g,i){dayAt[g]=i+1;});
+    for(var bi=0;bi<BIBLE.books.length;bi++){
+      var bk=BIBLE.books[bi];
+      html+='<div class="book" id="book-'+bi+'"><div class="book-hdr"><span>'+bk.n+'</span><span class="rng">'+bk.c+'장</span></div><div class="book-body">';
+      for(var c=1;c<=bk.c;c++){
+        var gi=bookStart[bi]+c-1;
+        if(dayAt[gi])html+='<span class="daymark" data-day="'+dayAt[gi]+'">Day '+dayAt[gi]+'</span>';
+        html+='<div class="chip'+(checkedSet[gi]?' on':'')+'" data-gi="'+gi+'">'+c+'</div>';
       }
       html+='</div></div>';
     }
     area.innerHTML=html; updateSummary();
   }
-  function chapLabel(f){return BIBLE.books[f.bi].n+' '+f.ch;}
 
-  // ── 마지막 체크 위치로 스크롤 ──
+  // ── 스크롤 + 강조 ──
+  function pulse(els){
+    els.forEach(function(el){ el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); });
+    setTimeout(function(){ els.forEach(function(el){el.classList.remove('pulse');}); },2300);
+  }
+  function scrollToEl(el,smooth){
+    var stickyH=document.querySelector('.sticky').offsetHeight;
+    // 책의 앞부분이면 책 제목 줄까지 보이도록
+    var book=el.closest&&el.closest('.book');
+    if(book&&el.getBoundingClientRect().top-book.getBoundingClientRect().top<110)el=book;
+    var y=el.getBoundingClientRect().top+window.pageYOffset-stickyH-10;
+    window.scrollTo({top:Math.max(0,y),behavior:smooth?'smooth':'auto'});
+  }
   function scrollTarget(){
     if(lastIndex>=0&&checkedSet[lastIndex])return lastIndex;
     var keys=Object.keys(checkedSet); if(!keys.length)return -1;
     return Math.max.apply(null,keys.map(Number));
   }
+  // 가장 최근 체크한 장으로
   function scrollToLast(notify){
     var gi=scrollTarget();
     if(gi<0){ if(notify)toast('아직 체크한 장이 없습니다'); return; }
     requestAnimationFrame(function(){
       var chip=document.querySelector('.chip[data-gi="'+gi+'"]'); if(!chip)return;
-      var row=chip.closest('.bookgroup')||chip;
-      var stickyH=document.querySelector('.sticky').offsetHeight;
-      var y=row.getBoundingClientRect().top+window.pageYOffset-stickyH-6;
-      window.scrollTo({top:Math.max(0,y),behavior:notify?'smooth':'auto'});
-      row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
+      scrollToEl(chip,notify); pulse([chip]);
     });
+  }
+  // 회차 시작일 기준 오늘의 Day로
+  function goToday(){
+    if(!curName){ toast('참여자를 먼저 선택하세요'); return; }
+    if(!roundStart){ toast('회차 시작일이 없습니다 (첫 체크일이 시작일이 됩니다)'); return; }
+    var starts=BIBLE.segments[curPlan], n=starts.length;
+    var d=daysSince(roundStart); d=(d===null?0:d)+1;
+    if(d<1)d=1;
+    var over=d>n; if(over)d=n;
+    var mk=document.querySelector('.daymark[data-day="'+d+'"]'); if(!mk)return;
+    var from=starts[d-1], to=(d<n?starts[d]:flat.length), els=[mk];
+    for(var g=from;g<to;g++){ var c=document.querySelector('.chip[data-gi="'+g+'"]'); if(c)els.push(c); }
+    scrollToEl(mk,true); pulse(els);
+    toast(over?('플랜 기간('+n+'일)이 지났습니다 · 마지막 Day '+n):('오늘은 Day '+d+' ('+(to-from)+'장)'));
   }
 
   // ── 체크: 탭 1회 / 드래그 일괄 ──
@@ -436,7 +469,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     document.getElementById('pctV').textContent=pct+'%';
     document.getElementById('cntV').textContent=done+' / '+total;
     document.getElementById('roundV').textContent=completions.length+'독';
-    document.getElementById('roundStartV').textContent='현재회차 시작일: '+(roundStart?String(roundStart).slice(0,10).replace(/-/g,'.'):'—');
+    document.getElementById('roundStartV').textContent='시작: '+(roundStart?String(roundStart).slice(0,10).replace(/-/g,'.'):'—');
     document.getElementById('fill').style.width=(total?done/total*100:0)+'%';
     var ds=daysSince(lastDate),el=document.getElementById('lastV'),box=document.getElementById('statLast');
     box.classList.remove('alert','fresh');
