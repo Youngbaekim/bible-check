@@ -1,5 +1,5 @@
 /**
- * 성경 1독 체크 — 저장 전용 API (Google Apps Script)
+ * 성경 1독 체크 — 저장 전용 API (Google Apps Script)  v2
  *
  * 화면(HTML)은 GitHub Pages가 담당하고, 이 스크립트는 "저장"만 맡습니다.
  * 외부 도메인(youngbaekim.github.io)에서 호출하므로 CORS 회피를 위해
@@ -7,19 +7,24 @@
  *
  * 저장 구조: 시트 "checks" — 참여자 1명당 1행
  *   A name | B map(읽은 장 인덱스 CSV) | C lastDate | D plan | E updatedAt
- *
- * ── 최초 1회 setup() 실행 → "checks" 시트 생성 ──
+ *   F lastIndex(가장 최근 체크한 장) | G completions(완독일자 CSV)
+ *   H roundStart(현재 회차 시작일 = 초기화 후 첫 체크일)
  *
  * API (GET, 모두 ?callback= 지원):
- *   ?action=names                              → ["이름", ...]
- *   ?action=state&name=홍길동                   → {checked:[...], lastDate, plan}
- *   ?action=toggle&name=&index=&done=&date=&plan=  → {ok, lastDate, count}
- *   ?action=plan&name=&plan=                   → {ok}
+ *   ?action=names                                   → {names:[...]}
+ *   ?action=state&name=                             → {checked, lastDate, plan, lastIndex, completions, roundStart}
+ *   ?action=setmany&name=&indices=1,2,3&done=&date=&plan=&last=  → {ok, lastDate, lastIndex, count}
+ *   ?action=toggle&name=&index=&done=&date=&plan=   → (구버전 호환) setmany와 동일
+ *   ?action=complete&name=&date=                    → {ok, completions}
+ *   ?action=reset&name=                             → {ok}
+ *   ?action=plan&name=&plan=                        → {ok}
  */
 
 var SHEET_NAME = 'checks';
 var LOCK_TIMEOUT_MS = 10000;
 var TOTAL_CHAPTERS = 1189;
+var COLS = 8;
+var HEADER = ['name', 'map', 'lastDate', 'plan', 'updatedAt', 'lastIndex', 'completions', 'roundStart'];
 
 function setup() {
   getSheet_();
@@ -38,18 +43,20 @@ function doGet(e) {
   return reply_(out, cb);
 }
 
-/** POST도 동일 처리(혹시 모를 확장 대비) */
 function doPost(e) {
   return doGet(e);
 }
 
 function route_(p) {
   var action = String(p.action || '').trim();
-  if (action === 'names')  return { names: getNames_() };
-  if (action === 'state')  return getState_(p.name);
-  if (action === 'toggle') return toggleChapter_(p);
-  if (action === 'plan')   return savePlanPref_(p.name, p.plan);
-  if (action === 'ping')   return { ok: true, total: TOTAL_CHAPTERS };
+  if (action === 'names')    return { names: getNames_() };
+  if (action === 'state')    return getState_(p.name);
+  if (action === 'setmany')  return setMany_(p, String(p.indices || ''));
+  if (action === 'toggle')   return setMany_(p, String(p.index || ''));
+  if (action === 'complete') return addCompletion_(p.name, p.date);
+  if (action === 'reset')    return resetChecks_(p.name);
+  if (action === 'plan')     return savePlanPref_(p.name, p.plan);
+  if (action === 'ping')     return { ok: true, total: TOTAL_CHAPTERS, version: 2 };
   return { error: 'unknown action: ' + action };
 }
 
@@ -65,16 +72,18 @@ function reply_(obj, cb) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+/** 시트 확보 + 헤더 보정(기존 5열 시트에도 F·G열 헤더 자동 추가) */
 function getSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sh = ss.getSheetByName(SHEET_NAME);
   if (!sh) {
     sh = ss.insertSheet(SHEET_NAME);
-    sh.getRange(1, 1, 1, 5)
-      .setValues([['name', 'map', 'lastDate', 'plan', 'updatedAt']])
-      .setFontWeight('bold');
     sh.setFrozenRows(1);
   }
+  var cur = sh.getRange(1, 1, 1, COLS).getValues()[0];
+  var need = false;
+  for (var i = 0; i < COLS; i++) if (String(cur[i]) !== HEADER[i]) need = true;
+  if (need) sh.getRange(1, 1, 1, COLS).setValues([HEADER]).setFontWeight('bold');
   return sh;
 }
 
@@ -86,6 +95,70 @@ function findRow_(sh, name) {
     if (String(vals[i][0]).trim() === name) return i + 2;
   }
   return -1;
+}
+
+function parseCsvInts_(s) {
+  s = String(s || '').trim();
+  if (!s) return [];
+  return s.split(',').map(function (x) { return parseInt(x, 10); })
+          .filter(function (x) { return !isNaN(x); });
+}
+
+function parseCsvStr_(s) {
+  s = String(s || '').trim();
+  if (!s) return [];
+  return s.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x; });
+}
+
+/** 날짜 셀이 Date 객체로 바뀌어 있어도 yyyy-MM-dd 로 통일 */
+function dateStr_(v) {
+  if (v instanceof Date) {
+    return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  }
+  return String(v || '');
+}
+
+function readRow_(sh, name) {
+  var row = findRow_(sh, name);
+  if (row < 0) {
+    return { row: -1, checked: [], lastDate: '', plan: '90', lastIndex: -1, completions: [], roundStart: '' };
+  }
+  var r = sh.getRange(row, 1, 1, COLS).getValues()[0];
+  var li = parseInt(r[5], 10);
+  return {
+    row: row,
+    checked: parseCsvInts_(r[1]),
+    lastDate: dateStr_(r[2]),
+    plan: String(r[3] || '90'),
+    lastIndex: isNaN(li) ? -1 : li,
+    completions: parseCsvStr_(r[6]),
+    roundStart: dateStr_(r[7])
+  };
+}
+
+/** 행 쓰기 — 텍스트 서식(@)으로 저장해 숫자·날짜 자동변환 방지 */
+function writeRow_(sh, d, name) {
+  var row = d.row > 0 ? d.row : sh.getLastRow() + 1;
+  var rng = sh.getRange(row, 1, 1, COLS);
+  rng.setNumberFormat('@');
+  rng.setValues([[
+    name,
+    d.checked.join(','),
+    d.lastDate || '',
+    d.plan || '90',
+    Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss'),
+    String(d.lastIndex == null ? -1 : d.lastIndex),
+    d.completions.join(','),
+    d.roundStart || ''
+  ]]);
+  d.row = row;
+  return d;
+}
+
+function withLock_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(LOCK_TIMEOUT_MS);
+  try { return fn(); } finally { lock.releaseLock(); }
 }
 
 function getNames_() {
@@ -104,77 +177,82 @@ function getNames_() {
 
 function getState_(name) {
   name = String(name || '').trim();
-  var empty = { checked: [], lastDate: '', plan: '90' };
-  if (!name) return empty;
-  var sh = getSheet_();
-  var row = findRow_(sh, name);
-  if (row < 0) return empty;
-  var r = sh.getRange(row, 1, 1, 5).getValues()[0];
-  var map = String(r[1] || '').trim();
-  var checked = map ? map.split(',').map(function (x) { return parseInt(x, 10); })
-                          .filter(function (x) { return !isNaN(x); }) : [];
-  return { checked: checked, lastDate: String(r[2] || ''), plan: String(r[3] || '90') };
+  if (!name) return { checked: [], lastDate: '', plan: '90', lastIndex: -1, completions: [], roundStart: '' };
+  var d = readRow_(getSheet_(), name);
+  return { checked: d.checked, lastDate: d.lastDate, plan: d.plan,
+           lastIndex: d.lastIndex, completions: d.completions, roundStart: d.roundStart };
 }
 
-function toggleChapter_(p) {
+/** 여러 장을 한 번에 체크/해제 (드래그 일괄 저장) */
+function setMany_(p, indicesCsv) {
   var name = String(p.name || '').trim();
-  var index = parseInt(p.index, 10);
   var done = String(p.done) === 'true' || p.done === true;
   var date = String(p.date || '').trim();
-  var plan = String(p.plan || '90').trim();
-
+  var plan = String(p.plan || '').trim();
+  var last = parseInt(p.last, 10);
   if (!name) throw new Error('이름이 필요합니다.');
-  if (isNaN(index) || index < 0 || index >= TOTAL_CHAPTERS) throw new Error('잘못된 장 번호입니다.');
 
-  var lock = LockService.getScriptLock();
-  lock.waitLock(LOCK_TIMEOUT_MS);
-  try {
+  var idx = parseCsvInts_(indicesCsv).filter(function (x) { return x >= 0 && x < TOTAL_CHAPTERS; });
+  if (!idx.length) throw new Error('잘못된 장 번호입니다.');
+
+  return withLock_(function () {
     var sh = getSheet_();
-    var row = findRow_(sh, name);
-    var checked, lastDate;
-    if (row < 0) {
-      checked = []; lastDate = '';
-      row = sh.getLastRow() + 1;
-      sh.getRange(row, 1).setValue(name);
-    } else {
-      var r = sh.getRange(row, 1, 1, 5).getValues()[0];
-      var map = String(r[1] || '').trim();
-      checked = map ? map.split(',').map(function (x) { return parseInt(x, 10); })
-                          .filter(function (x) { return !isNaN(x); }) : [];
-      lastDate = String(r[2] || '');
-    }
+    var d = readRow_(sh, name);
     var set = {};
-    for (var i = 0; i < checked.length; i++) set[checked[i]] = true;
-    if (done) { set[index] = true; if (date) lastDate = date; }
-    else { delete set[index]; }
+    d.checked.forEach(function (x) { set[x] = true; });
+    idx.forEach(function (x) { if (done) set[x] = true; else delete set[x]; });
+    d.checked = Object.keys(set).map(function (x) { return parseInt(x, 10); })
+                      .sort(function (a, b) { return a - b; });
+    if (done) {
+      if (date) d.lastDate = date;
+      if (!d.roundStart && date) d.roundStart = date;   // 초기화 후 첫 체크일
+      d.lastIndex = (!isNaN(last) && last >= 0 && last < TOTAL_CHAPTERS) ? last : idx[idx.length - 1];
+    }
+    if (plan) d.plan = plan;
+    writeRow_(sh, d, name);
+    return { ok: true, lastDate: d.lastDate, lastIndex: d.lastIndex, count: d.checked.length, roundStart: d.roundStart };
+  });
+}
 
-    var arr = Object.keys(set).map(function (x) { return parseInt(x, 10); })
-                    .sort(function (a, b) { return a - b; });
-    sh.getRange(row, 1, 1, 5).setValues([[name, arr.join(','), lastDate, plan, new Date()]]);
-    return { ok: true, lastDate: lastDate, count: arr.length };
-  } finally {
-    lock.releaseLock();
-  }
+/** 완독 일자 추가 */
+function addCompletion_(name, date) {
+  name = String(name || '').trim();
+  date = String(date || '').trim();
+  if (!name) throw new Error('이름이 필요합니다.');
+  if (!date) date = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return withLock_(function () {
+    var sh = getSheet_();
+    var d = readRow_(sh, name);
+    d.completions.push(date);
+    writeRow_(sh, d, name);
+    return { ok: true, completions: d.completions };
+  });
+}
+
+/** 새 회독 시작: 체크·회차 시작일 비움(완독 기록·플랜·마지막 읽은 날은 유지) */
+function resetChecks_(name) {
+  name = String(name || '').trim();
+  if (!name) throw new Error('이름이 필요합니다.');
+  return withLock_(function () {
+    var sh = getSheet_();
+    var d = readRow_(sh, name);
+    d.checked = [];
+    d.lastIndex = -1;
+    d.roundStart = '';
+    writeRow_(sh, d, name);
+    return { ok: true };
+  });
 }
 
 function savePlanPref_(name, plan) {
   name = String(name || '').trim();
   plan = String(plan || '90').trim();
   if (!name) return { ok: false };
-  var lock = LockService.getScriptLock();
-  lock.waitLock(LOCK_TIMEOUT_MS);
-  try {
+  return withLock_(function () {
     var sh = getSheet_();
-    var row = findRow_(sh, name);
-    if (row < 0) {
-      row = sh.getLastRow() + 1;
-      sh.getRange(row, 1, 1, 5).setValues([[name, '', '', plan, new Date()]]);
-    } else {
-      sh.getRange(row, 4).setValue(plan);
-      sh.getRange(row, 5).setValue(new Date());
-    }
+    var d = readRow_(sh, name);
+    d.plan = plan;
+    writeRow_(sh, d, name);
     return { ok: true };
-  } finally {
-    lock.releaseLock();
-  }
+  });
 }
