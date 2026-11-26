@@ -130,6 +130,9 @@
     select{padding:7px 6px;} .name-row button{padding:7px 10px;} label.lbl{display:none;}
     .summary{gap:5px;} .stat{padding:8px 3px;min-width:0;}
     .ctrl-row{gap:6px;} .tab .sm{font-size:9px;letter-spacing:-.3px;} }
+  .ctrl-row.reset-row{justify-content:flex-end;margin-top:8px;}
+  button.reset-btn{font-size:12.5px;padding:5px 12px;background:transparent;color:var(--sun);border:1px solid var(--line);}
+  .reset-btn:active{transform:scale(.97);}
   .status{text-align:center;font-size:12.5px;color:var(--muted);padding:26px;}
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(80px);
        background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:all .25s;z-index:60;}
@@ -162,6 +165,9 @@
         <div class="tab" data-plan="180" title="하루 낭독 약 23분 (전체 약 70시간 기준)"><span class="big">180일</span><span class="sm">약 23분</span></div>
         <div class="tab" data-plan="365" title="하루 낭독 약 12분 (전체 약 70시간 기준)"><span class="big">365일</span><span class="sm">약 12분</span></div>
       </div>
+    </div>
+    <div class="ctrl-row reset-row">
+      <button id="resetBtn" class="ghost reset-btn" title="현재 읽기 기록을 초기화하고 처음부터 다시 시작">↺ 새로 시작</button>
     </div>
   </div>
   <div class="summary">
@@ -285,6 +291,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     document.getElementById('statPct').addEventListener('click',function(){ scrollToLast(true); });
     document.getElementById('statLast').addEventListener('click',goToday);
     document.getElementById('statRound').addEventListener('click',showCompletions);
+    document.getElementById('resetBtn').addEventListener('click',confirmRestart);
   }
 
   function addName(){
@@ -495,6 +502,21 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   }
 
   function fmtDate(d){ return String(d||'').slice(0,10).replace(/-/g,'.'); }
+  // ── 새로 시작: 현재 회차 체크·시작일 초기화 (완독 기록은 유지) ──
+  function confirmRestart(){
+    if(!curName){ toast('참여자를 먼저 선택하세요'); return; }
+    modal('새로 시작','<p>현재 읽기 기록을 모두 초기화하며,<br>돌이킬 수 없습니다.</p><p>새 마음 새 뜻으로 다시 시작하시겠습니까?</p>',
+      [{label:'예',value:true},{label:'돌아가기',value:false,ghost:true}]).then(function(yes){
+      if(!yes)return;
+      var name=curName;
+      enqueue(function(){ return api({action:'reset',name:name}); }).then(function(){
+        if(name!==curName)return;
+        checkedSet={}; lastIndex=-1; roundStart=''; render(); window.scrollTo({top:0,behavior:'smooth'});
+        toast('새로 시작합니다. 첫 체크일이 시작일이 됩니다');
+      }).catch(function(err){ toast('초기화 실패: '+err.message); });
+    });
+  }
+
   function showCompletions(){
     if(!curName){ toast('참여자를 먼저 선택하세요'); return; }
     var body;
