@@ -114,15 +114,15 @@
   @keyframes pulse{0%,45%{box-shadow:0 0 0 3px var(--sun);transform:scale(1.08);}100%{box-shadow:0 0 0 0 transparent;transform:none;}}
   .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:80;padding:20px;}
   .modal-bg.show{display:flex;}
-  .modal{background:var(--card);color:var(--ink);border-radius:14px;padding:20px 20px 16px;width:100%;max-width:360px;
+  .modal{background:var(--card);color:var(--ink);border-radius:14px;padding:20px 14px 16px;width:100%;max-width:380px;
        box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center;max-height:80vh;display:flex;flex-direction:column;}
   .modal h3{font-family:'Noto Serif KR',serif;font-size:16.5px;margin-bottom:10px;word-break:keep-all;}
   .modal-body{font-size:14px;overflow:auto;word-break:keep-all;}
   .modal-body p{margin:4px 0;} .muted{color:var(--muted);font-size:12.5px;}
   .modal-btns{display:flex;gap:8px;justify-content:center;margin-top:16px;}
   .modal-btns button{min-width:90px;padding:9px 14px;}
-  .ctable{width:100%;border-collapse:collapse;font-size:13.5px;}
-  .ctable th,.ctable td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;}
+  .ctable{width:100%;border-collapse:collapse;font-size:12.5px;}
+  .ctable th,.ctable td{padding:6px 4px;border-bottom:1px solid var(--line);white-space:nowrap;letter-spacing:-.2px;font-variant-numeric:tabular-nums;}
   .ctable th{color:var(--muted);font-size:12px;font-weight:600;}
   .stat .v{white-space:nowrap;} .tab .sm{white-space:nowrap;}
   @media (max-width:480px){ .stat{padding:8px 5px;} .stat .v{font-size:15.5px;} label.lbl{min-width:40px;} }
@@ -494,13 +494,19 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     });
   }
 
+  function fmtDate(d){ return String(d||'').slice(0,10).replace(/-/g,'.'); }
   function showCompletions(){
     if(!curName){ toast('참여자를 먼저 선택하세요'); return; }
     var body;
     if(!completions.length) body='<p class="muted">아직 완독 기록이 없습니다.</p>';
     else{
-      body='<table class="ctable"><thead><tr><th>회독</th><th>완독일</th></tr></thead><tbody>';
-      completions.forEach(function(d,i){ body+='<tr><td>'+(i+1)+'독</td><td>'+esc(d)+'</td></tr>'; });
+      body='<table class="ctable"><thead><tr><th>회독</th><th>시작일</th><th>완독일</th><th>소요</th></tr></thead><tbody>';
+      completions.forEach(function(r,i){
+        var parts=String(r).split('~'), st=parts.length>1?parts[0]:'', en=parts.length>1?parts[1]:parts[0];
+        var days='—';
+        if(st&&en){ var a=st.split('-'),b=en.split('-'); var n=Math.round((new Date(+b[0],+b[1]-1,+b[2])-new Date(+a[0],+a[1]-1,+a[2]))/86400000)+1; if(!isNaN(n)&&n>0)days=n+'일'; }
+        body+='<tr><td>'+(i+1)+'독</td><td>'+(st?esc(fmtDate(st)):'—')+'</td><td>'+esc(fmtDate(en))+'</td><td>'+days+'</td></tr>';
+      });
       body+='</tbody></table>';
     }
     modal(curName+' 님의 완독 기록',body,[{label:'닫기',value:null}]);

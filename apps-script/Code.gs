@@ -7,7 +7,7 @@
  *
  * 저장 구조: 시트 "checks" — 참여자 1명당 1행
  *   A name | B map(읽은 장 인덱스 CSV) | C lastDate | D plan | E updatedAt
- *   F lastIndex(가장 최근 체크한 장) | G completions(완독일자 CSV)
+ *   F lastIndex(가장 최근 체크한 장) | G completions(회독 기록 CSV, 각 항목 '시작일~완독일')
  *   H roundStart(현재 회차 시작일 = 초기화 후 첫 체크일)
  *
  * API (GET, 모두 ?callback= 지원):
@@ -223,7 +223,8 @@ function addCompletion_(name, date) {
   return withLock_(function () {
     var sh = getSheet_();
     var d = readRow_(sh, name);
-    d.completions.push(date);
+    // 회독 기록 = '시작일~완독일' (시작일 없으면 완독일만)
+    d.completions.push(d.roundStart ? (d.roundStart + '~' + date) : date);
     writeRow_(sh, d, name);
     return { ok: true, completions: d.completions };
   });
