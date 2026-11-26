@@ -130,8 +130,10 @@
     select{padding:7px 6px;} .name-row button{padding:7px 10px;} label.lbl{display:none;}
     .summary{gap:5px;} .stat{padding:8px 3px;min-width:0;}
     .ctrl-row{gap:6px;} .tab .sm{font-size:9px;letter-spacing:-.3px;} }
-  .ctrl-row.reset-row{justify-content:flex-end;margin-top:8px;}
-  button.reset-btn{font-size:12.5px;padding:5px 12px;background:transparent;color:var(--sun);border:1px solid var(--line);}
+  .ctrl-row.plan-row{flex-wrap:nowrap;}
+  @media (max-width:480px){ .plan-row .tabs{gap:4px;} .plan-row .tab{padding:7px 0;} .tab .big{font-size:13px;letter-spacing:-.3px;}
+    .tab .sm{font-size:9px;letter-spacing:-.5px;} button.reset-btn{padding:0 7px;font-size:17px;} } .plan-row .tabs{min-width:0;} .plan-row .tab{min-width:0;}
+  button.reset-btn{flex:0 0 auto;align-self:stretch;font-size:19px;line-height:1;padding:0 10px;background:transparent;color:var(--sun);border:1px solid var(--line);}
   .reset-btn:active{transform:scale(.97);}
   .status{text-align:center;font-size:12.5px;color:var(--muted);padding:26px;}
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(80px);
@@ -156,18 +158,16 @@
       <button id="addNameBtn" class="ghost">추가</button>
       <button id="themeBtn" class="theme-btn" title="라이트/다크 모드 전환" aria-label="라이트/다크 모드 전환">🌙</button>
     </div>
-    <div class="ctrl-row">
+    <div class="ctrl-row plan-row">
       <label class="lbl">플랜</label>
       <div class="tabs">
-        <div class="tab" data-plan="30" title="하루 낭독 약 2시간 20분 (전체 약 70시간 기준)"><span class="big">30일</span><span class="sm">2시간 20분</span></div>
+        <div class="tab" data-plan="30" title="하루 낭독 약 2시간 20분 (전체 약 70시간 기준)"><span class="big">30일</span><span class="sm">2시간20분</span></div>
         <div class="tab active" data-plan="90" title="하루 낭독 약 47분 (전체 약 70시간 기준)"><span class="big">90일</span><span class="sm">약 47분</span></div>
         <div class="tab" data-plan="120" title="하루 낭독 약 35분 (전체 약 70시간 기준)"><span class="big">120일</span><span class="sm">약 35분</span></div>
         <div class="tab" data-plan="180" title="하루 낭독 약 23분 (전체 약 70시간 기준)"><span class="big">180일</span><span class="sm">약 23분</span></div>
         <div class="tab" data-plan="365" title="하루 낭독 약 12분 (전체 약 70시간 기준)"><span class="big">365일</span><span class="sm">약 12분</span></div>
       </div>
-    </div>
-    <div class="ctrl-row reset-row">
-      <button id="resetBtn" class="ghost reset-btn" title="현재 읽기 기록을 초기화하고 처음부터 다시 시작">↺ 새로 시작</button>
+      <button id="resetBtn" class="ghost reset-btn" title="새로 시작 (현재 읽기 기록 초기화)" aria-label="새로 시작">↺</button>
     </div>
   </div>
   <div class="summary">
