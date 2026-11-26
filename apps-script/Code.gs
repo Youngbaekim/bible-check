@@ -8,7 +8,10 @@
  * 저장 구조: 시트 "checks" — 참여자 1명당 1행
  *   A name | B map(읽은 장 인덱스 CSV) | C lastDate | D plan | E updatedAt
  *   F lastIndex(가장 최근 체크한 장) | G completions(회독 기록 CSV, 각 항목 '시작일~완독일')
- *   H roundStart(현재 회차 시작일 = 초기화 후 첫 체크일)
+ *   H roundStart(현재 회차 시작일 = 초기화 후 첫 체크일) | I pinHash(4자리 PIN 해시)
+ *
+ *   PIN: 이름별 4자리 숫자. 기록 조회·저장 시 pin 파라미터로 확인.
+ *        PIN 분실 시 시트 I열을 지우면 다음 선택 때 새로 설정.
  *
  * API (GET, 모두 ?callback= 지원):
  *   ?action=names                                   → {names:[...]}
@@ -18,13 +21,15 @@
  *   ?action=complete&name=&date=                    → {ok, completions}
  *   ?action=reset&name=                             → {ok}
  *   ?action=plan&name=&plan=                        → {ok}
+ *   ?action=setpin&name=&pin=                       → {ok}  (PIN 미설정 이름만, 없으면 새 참여자 생성)
+ *   ※ state·setmany·complete·reset·plan 은 pin 필요 (오류: PIN_SETUP / PIN_REQUIRED / PIN_WRONG)
  */
 
 var SHEET_NAME = 'checks';
 var LOCK_TIMEOUT_MS = 10000;
 var TOTAL_CHAPTERS = 1189;
-var COLS = 8;
-var HEADER = ['name', 'map', 'lastDate', 'plan', 'updatedAt', 'lastIndex', 'completions', 'roundStart'];
+var COLS = 9;
+var HEADER = ['name', 'map', 'lastDate', 'plan', 'updatedAt', 'lastIndex', 'completions', 'roundStart', 'pinHash'];
 
 function setup() {
   getSheet_();
@@ -50,12 +55,13 @@ function doPost(e) {
 function route_(p) {
   var action = String(p.action || '').trim();
   if (action === 'names')    return { names: getNames_() };
-  if (action === 'state')    return getState_(p.name);
+  if (action === 'state')    return getState_(p.name, p.pin);
+  if (action === 'setpin')   return setPin_(p.name, p.pin);
   if (action === 'setmany')  return setMany_(p, String(p.indices || ''));
   if (action === 'toggle')   return setMany_(p, String(p.index || ''));
-  if (action === 'complete') return addCompletion_(p.name, p.date);
-  if (action === 'reset')    return resetChecks_(p.name);
-  if (action === 'plan')     return savePlanPref_(p.name, p.plan);
+  if (action === 'complete') return addCompletion_(p.name, p.date, p.pin);
+  if (action === 'reset')    return resetChecks_(p.name, p.pin);
+  if (action === 'plan')     return savePlanPref_(p.name, p.plan, p.pin);
   if (action === 'ping')     return { ok: true, total: TOTAL_CHAPTERS, version: 2 };
   return { error: 'unknown action: ' + action };
 }
@@ -121,7 +127,7 @@ function dateStr_(v) {
 function readRow_(sh, name) {
   var row = findRow_(sh, name);
   if (row < 0) {
-    return { row: -1, checked: [], lastDate: '', plan: '90', lastIndex: -1, completions: [], roundStart: '' };
+    return { row: -1, checked: [], lastDate: '', plan: '90', lastIndex: -1, completions: [], roundStart: '', pinHash: '' };
   }
   var r = sh.getRange(row, 1, 1, COLS).getValues()[0];
   var li = parseInt(r[5], 10);
@@ -132,7 +138,8 @@ function readRow_(sh, name) {
     plan: String(r[3] || '90'),
     lastIndex: isNaN(li) ? -1 : li,
     completions: parseCsvStr_(r[6]),
-    roundStart: dateStr_(r[7])
+    roundStart: dateStr_(r[7]),
+    pinHash: String(r[8] || '')
   };
 }
 
@@ -149,7 +156,8 @@ function writeRow_(sh, d, name) {
     Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss'),
     String(d.lastIndex == null ? -1 : d.lastIndex),
     d.completions.join(','),
-    d.roundStart || ''
+    d.roundStart || '',
+    d.pinHash || ''
   ]]);
   d.row = row;
   return d;
@@ -159,6 +167,41 @@ function withLock_(fn) {
   var lock = LockService.getScriptLock();
   lock.waitLock(LOCK_TIMEOUT_MS);
   try { return fn(); } finally { lock.releaseLock(); }
+}
+
+/** PIN 해시 (이름과 함께 해시해 같은 번호라도 사람마다 값이 다름) */
+function pinHash_(name, pin) {
+  var raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
+    'bible-check|' + name + '|' + pin, Utilities.Charset.UTF_8);
+  return Utilities.base64Encode(raw);
+}
+
+function validPin_(pin) {
+  return /^\d{4}$/.test(String(pin || ''));
+}
+
+/** PIN 확인: 통과하면 아무것도 하지 않고, 아니면 오류 */
+function checkPin_(d, name, pin) {
+  if (!d.pinHash) throw new Error('PIN_SETUP');
+  pin = String(pin || '');
+  if (!pin) throw new Error('PIN_REQUIRED');
+  if (pinHash_(name, pin) !== d.pinHash) throw new Error('PIN_WRONG');
+}
+
+/** PIN 설정: PIN이 없는 이름만 가능 (새 참여자면 행 생성) */
+function setPin_(name, pin) {
+  name = String(name || '').trim();
+  pin = String(pin || '').trim();
+  if (!name) throw new Error('이름이 필요합니다.');
+  if (!validPin_(pin)) throw new Error('PIN은 숫자 4자리입니다.');
+  return withLock_(function () {
+    var sh = getSheet_();
+    var d = readRow_(sh, name);
+    if (d.pinHash) throw new Error('PIN_EXISTS');
+    d.pinHash = pinHash_(name, pin);
+    writeRow_(sh, d, name);
+    return { ok: true };
+  });
 }
 
 function getNames_() {
@@ -175,10 +218,11 @@ function getNames_() {
   return out;
 }
 
-function getState_(name) {
+function getState_(name, pin) {
   name = String(name || '').trim();
   if (!name) return { checked: [], lastDate: '', plan: '90', lastIndex: -1, completions: [], roundStart: '' };
   var d = readRow_(getSheet_(), name);
+  checkPin_(d, name, pin);
   return { checked: d.checked, lastDate: d.lastDate, plan: d.plan,
            lastIndex: d.lastIndex, completions: d.completions, roundStart: d.roundStart };
 }
@@ -198,6 +242,7 @@ function setMany_(p, indicesCsv) {
   return withLock_(function () {
     var sh = getSheet_();
     var d = readRow_(sh, name);
+    checkPin_(d, name, p.pin);
     var set = {};
     d.checked.forEach(function (x) { set[x] = true; });
     idx.forEach(function (x) { if (done) set[x] = true; else delete set[x]; });
@@ -215,7 +260,7 @@ function setMany_(p, indicesCsv) {
 }
 
 /** 완독 일자 추가 */
-function addCompletion_(name, date) {
+function addCompletion_(name, date, pin) {
   name = String(name || '').trim();
   date = String(date || '').trim();
   if (!name) throw new Error('이름이 필요합니다.');
@@ -223,6 +268,7 @@ function addCompletion_(name, date) {
   return withLock_(function () {
     var sh = getSheet_();
     var d = readRow_(sh, name);
+    checkPin_(d, name, pin);
     // 회독 기록 = '시작일~완독일' (시작일 없으면 완독일만)
     d.completions.push(d.roundStart ? (d.roundStart + '~' + date) : date);
     writeRow_(sh, d, name);
@@ -231,12 +277,13 @@ function addCompletion_(name, date) {
 }
 
 /** 새 회독 시작: 체크·회차 시작일 비움(완독 기록·플랜·마지막 읽은 날은 유지) */
-function resetChecks_(name) {
+function resetChecks_(name, pin) {
   name = String(name || '').trim();
   if (!name) throw new Error('이름이 필요합니다.');
   return withLock_(function () {
     var sh = getSheet_();
     var d = readRow_(sh, name);
+    checkPin_(d, name, pin);
     d.checked = [];
     d.lastIndex = -1;
     d.roundStart = '';
@@ -245,13 +292,14 @@ function resetChecks_(name) {
   });
 }
 
-function savePlanPref_(name, plan) {
+function savePlanPref_(name, plan, pin) {
   name = String(name || '').trim();
   plan = String(plan || '90').trim();
   if (!name) return { ok: false };
   return withLock_(function () {
     var sh = getSheet_();
     var d = readRow_(sh, name);
+    checkPin_(d, name, pin);
     d.plan = plan;
     writeRow_(sh, d, name);
     return { ok: true };

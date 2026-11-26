@@ -146,6 +146,10 @@
   button.reset-btn{flex:0 0 auto;align-self:stretch;font-size:19px;line-height:1;padding:0 10px;background:transparent;color:var(--sun);border:1px solid var(--line);}
   .reset-btn:active{transform:scale(.97);}
   .ext-btn{display:inline-block;margin-top:4px;padding:9px 16px;border-radius:8px;background:var(--gold);color:#fff;font-weight:700;text-decoration:none;font-size:14px;border:none;}
+  .pin-in{display:block;width:150px;margin:10px auto 0;padding:9px 8px;font-size:22px;letter-spacing:12px;text-align:center;
+       border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-family:inherit;}
+  .pin-in::placeholder{font-size:13px;letter-spacing:0;color:var(--muted);}
+  .pin-err{color:var(--sun);font-weight:700;}
   .status{text-align:center;font-size:12.5px;color:var(--muted);padding:26px;}
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(80px);
        background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:all .25s;z-index:60;}
@@ -257,6 +261,9 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   }
   function api(params){
     if(API_URL.indexOf('PASTE_')===0) return Promise.reject(new Error('API_URL 미설정'));
+    if(params.name&&params.action!=='setpin'&&params.pin===undefined){
+      var q={}; for(var k in params)q[k]=params[k]; q.pin=getPin(params.name); params=q;
+    }
     var first=(useJsonp||!window.fetch)?apiJsonp(params):apiFetch(params).catch(function(e){
       // 완독 기록(complete)은 중복 기록 위험이 있어 재시도하지 않음. 나머지는 반복해도 결과가 같음
       if(params.action==='complete')throw e;
@@ -309,15 +316,72 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   api({action:'names'}).then(function(res){ initNames(res.names||[]); })
     .catch(function(err){ document.getElementById('area').innerHTML=failHtml(err.message); });
 
+  // ── PIN: 이름별 숫자 4자리, 이 기기에 기억 ──
+  var PIN_KEY='bibleCheckPins', LAST_KEY='bibleCheckLastName', pinMem={};
+  function loadPins(){ try{ return JSON.parse(localStorage.getItem(PIN_KEY)||'{}')||{}; }catch(e){ return pinMem; } }
+  function savePin(name,pin){
+    var m=loadPins(); if(pin)m[name]=pin; else delete m[name]; pinMem=m;
+    try{ localStorage.setItem(PIN_KEY,JSON.stringify(m)); }catch(e){}
+  }
+  function getPin(name){ return loadPins()[name]||pinMem[name]||''; }
+  function saveLast(name){ try{ localStorage.setItem(LAST_KEY,name); }catch(e){} }
+  function getLast(){ try{ return localStorage.getItem(LAST_KEY)||''; }catch(e){ return ''; } }
+  function errText(m){
+    return ({PIN_REQUIRED:'PIN이 필요합니다',PIN_WRONG:'PIN이 맞지 않습니다',PIN_SETUP:'PIN을 먼저 설정하세요',PIN_EXISTS:'이미 PIN이 설정된 이름입니다'})[m]||m;
+  }
+  // mode: 'enter'(입력) | 'setup'(기존 참여자 최초 설정) | 'new'(새 참여자)
+  function pinDialog(mode,name,msg){
+    var setup=(mode!=='enter');
+    var title=(mode==='enter'?'PIN 입력':'PIN 정하기')+' · '+name;
+    var inp=function(id,ph){ return '<input id="'+id+'" class="pin-in" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"'+(ph?' placeholder="'+ph+'"':'')+'>'; };
+    var body=(msg?'<p class="pin-err">'+esc(msg)+'</p>':'')
+      +(setup?'<p>숫자 4자리 PIN을 정하세요.</p>'+(mode==='setup'?'<p class="muted">처음 한 번만 정하면, 이 기기에서는 다시 묻지 않습니다.</p>':'')
+             :'<p>숫자 4자리 PIN을 입력하세요.</p>')
+      +inp('pin1','')+(setup?inp('pin2','한 번 더'):'');
+    var pr=modal(title,body,[{label:'확인',value:'ok'},{label:'취소',value:null,ghost:true}]);
+    setTimeout(function(){
+      var a=document.getElementById('pin1'), b=document.getElementById('pin2');
+      [a,b].forEach(function(el){ if(!el)return;
+        el.addEventListener('input',function(){ el.value=el.value.replace(/\D/g,'').slice(0,4); if(el===a&&b&&el.value.length===4)b.focus(); });
+        el.addEventListener('keydown',function(e){ if(e.key==='Enter'){ var btn=document.querySelector('#modalBtns button'); if(btn)btn.click(); } });
+      });
+      if(a)a.focus();
+    },60);
+    return pr.then(function(v){
+      if(!v)return null;
+      var a=(document.getElementById('pin1')||{}).value||'';
+      var b=setup?((document.getElementById('pin2')||{}).value||''):a;
+      if(!/^\d{4}$/.test(a))return pinDialog(mode,name,'숫자 4자리를 입력하세요');
+      if(a!==b)return pinDialog(mode,name,'두 번 입력한 PIN이 다릅니다');
+      return a;
+    });
+  }
+  function pinCancelled(name){
+    if(name!==curName)return;
+    document.getElementById('area').innerHTML='<div class="status">"'+esc(name)+'" 님의 기록은 PIN을 입력해야 볼 수 있습니다.<br><br>'
+      +'<button class="ext-btn" id="pinRetry">PIN 입력</button></div>';
+    document.getElementById('pinRetry').addEventListener('click',loadState);
+  }
+  function clearView(){
+    checkedSet={}; lastDate=''; lastIndex=-1; completions=[]; roundStart=''; updateSummary();
+  }
+
   function initNames(names){
     var sel=document.getElementById('nameSel'); sel.innerHTML='';
-    if(!names.length){ var o=document.createElement('option');o.value='';o.textContent='— 이름을 추가하세요 —';sel.appendChild(o); }
-    else{ names.forEach(function(n){var o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);}); curName=names[0]; }
+    var last=getLast();
+    curName=(last&&names.indexOf(last)>=0)?last:'';
+    if(!curName){ var o=document.createElement('option');o.value='';o.textContent=names.length?'— 이름 선택 —':'— 이름을 추가하세요 —';sel.appendChild(o); }
+    names.forEach(function(n){var o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);});
+    sel.value=curName;
     if(curName) loadState(); else render();
   }
 
   function bindControls(){
-    document.getElementById('nameSel').addEventListener('change',function(e){curName=e.target.value;loadState();});
+    document.getElementById('nameSel').addEventListener('change',function(e){
+      curName=e.target.value; if(!curName){ clearView(); render(); return; }
+      var ph=e.target.querySelector('option[value=""]'); if(ph)ph.remove();
+      loadState();
+    });
     document.getElementById('addNameBtn').addEventListener('click',addName);
     document.getElementById('nameNew').addEventListener('keydown',function(e){if(e.key==='Enter')addName();});
     document.querySelectorAll('.tab').forEach(function(tab){
@@ -338,22 +402,59 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     if(!name){toast('이름을 입력하세요');return;}
     var sel=document.getElementById('nameSel'),ex=false;
     for(var i=0;i<sel.options.length;i++)if(sel.options[i].value===name)ex=true;
-    if(!ex){ if(sel.options.length===1&&sel.options[0].value==='')sel.innerHTML=''; var o=document.createElement('option');o.value=name;o.textContent=name;sel.appendChild(o); }
-    sel.value=name;curName=name;inp.value=''; loadState(); toast('"'+name+'" 선택됨');
+    function selectIt(){
+      if(!ex){ var o=document.createElement('option');o.value=name;o.textContent=name;sel.appendChild(o); }
+      var ph=sel.querySelector('option[value=""]'); if(ph)ph.remove();
+      sel.value=name; curName=name; inp.value=''; loadState();
+    }
+    if(ex){ selectIt(); return; }
+    pinDialog('new',name).then(function(pin){
+      if(pin===null)return;
+      api({action:'setpin',name:name,pin:pin}).then(function(){
+        savePin(name,pin); selectIt(); toast('"'+name+'" 참여자가 추가되었습니다');
+      }).catch(function(e){
+        if(e.message==='PIN_EXISTS'){ ex=false; selectIt(); toast('이미 있는 이름입니다. PIN을 입력하세요'); }
+        else toast('추가 실패: '+errText(e.message));
+      });
+    });
   }
-
   function loadState(){
     if(!curName)return;
     var reqName=curName;
+    clearView();
     document.getElementById('area').innerHTML='<div class="status">불러오는 중…</div>';
     api({action:'state',name:reqName}).then(function(st){
       if(reqName!==curName)return;
+      saveLast(reqName);
       checkedSet={}; (st.checked||[]).forEach(function(gi){checkedSet[gi]=true;});
       lastDate=st.lastDate||''; lastIndex=(st.lastIndex==null?-1:+st.lastIndex); completions=st.completions||[]; roundStart=st.roundStart||'';
       if(st.plan==='100')st.plan='120';
       if(st.plan&&BIBLE.segments[st.plan]){curPlan=st.plan;document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('active',t.getAttribute('data-plan')===curPlan);});}
       render(); scrollToLast(false);
-    }).catch(function(err){ document.getElementById('area').innerHTML='<div class="status">불러오기 실패: '+esc(err.message)+'</div>'; });
+    }).catch(function(err){
+      if(reqName!==curName)return;
+      var m=err.message;
+      if(m==='PIN_REQUIRED'||m==='PIN_WRONG'){
+        savePin(reqName,'');
+        document.getElementById('area').innerHTML='<div class="status">PIN 확인 중…</div>';
+        pinDialog('enter',reqName,m==='PIN_WRONG'?'PIN이 맞지 않습니다':'').then(function(pin){
+          if(pin===null)return pinCancelled(reqName);
+          savePin(reqName,pin); loadState();
+        });
+      }else if(m==='PIN_SETUP'){
+        document.getElementById('area').innerHTML='<div class="status">PIN 설정 중…</div>';
+        pinDialog('setup',reqName).then(function(pin){
+          if(pin===null)return pinCancelled(reqName);
+          api({action:'setpin',name:reqName,pin:pin}).then(function(){
+            savePin(reqName,pin); toast('PIN이 설정되었습니다'); loadState();
+          }).catch(function(e){
+            if(e.message==='PIN_EXISTS')loadState(); else toast('PIN 설정 실패: '+errText(e.message));
+          });
+        });
+      }else{
+        document.getElementById('area').innerHTML=failHtml(m);
+      }
+    });
   }
 
   function render(){
@@ -515,7 +616,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     var name=curName, plan=curPlan;
     enqueue(function(){ return api({action:'setmany',name:name,indices:list.join(','),done:on,date:date,plan:plan,last:last}); })
       .then(function(res){ if(name===curName&&res&&res.lastDate!==undefined){lastDate=res.lastDate; if(res.roundStart)roundStart=res.roundStart; updateSummary();} })
-      .catch(function(err){ toast('저장 실패: '+err.message+' — 새로고침 후 확인하세요'); });
+      .catch(function(err){ if(/^PIN_/.test(err.message)){ toast(errText(err.message)); loadState(); } else toast('저장 실패: '+err.message+' — 새로고침 후 확인하세요'); });
     if(on&&before<TOTAL&&Object.keys(checkedSet).length===TOTAL) celebrate(name);
   }
 
