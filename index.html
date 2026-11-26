@@ -135,6 +135,7 @@
     .tab .sm{font-size:9px;letter-spacing:-.5px;} button.reset-btn{padding:0 7px;font-size:17px;} } .plan-row .tabs{min-width:0;} .plan-row .tab{min-width:0;}
   button.reset-btn{flex:0 0 auto;align-self:stretch;font-size:19px;line-height:1;padding:0 10px;background:transparent;color:var(--sun);border:1px solid var(--line);}
   .reset-btn:active{transform:scale(.97);}
+  .ext-btn{display:inline-block;margin-top:4px;padding:9px 16px;border-radius:8px;background:var(--gold);color:#fff;font-weight:700;text-decoration:none;font-size:14px;border:none;}
   .status{text-align:center;font-size:12.5px;color:var(--muted);padding:26px;}
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(80px);
        background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:all .25s;z-index:60;}
@@ -221,20 +222,48 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   var flat=[], bookStart=[], curPlan='90', curName='', checkedSet={}, lastDate='', lastIndex=-1, completions=[], roundStart='', cbSeq=0;
   var TOTAL=BIBLE.totalChapters;
 
-  // ── JSONP 호출기 (CORS 회피) ──
-  function api(params){
+  // ── 서버 호출: fetch(CORS) 우선, 실패 시 JSONP로 재시도 ──
+  //   (카카오톡 등 앱 내 브라우저에서 JSONP가 막히는 경우 대비)
+  var useJsonp=false;
+  function qsOf(params){ return Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&'); }
+  function apiFetch(params){
+    var ctl=window.AbortController?new AbortController():null;
+    var t=setTimeout(function(){ if(ctl)ctl.abort(); },20000);
+    return fetch(API_URL+'?'+qsOf(params),{method:'GET',redirect:'follow',cache:'no-store',signal:ctl?ctl.signal:undefined})
+      .then(function(r){ clearTimeout(t); if(!r.ok)throw new Error('HTTP '+r.status); return r.text(); })
+      .then(function(txt){ var data; try{data=JSON.parse(txt);}catch(e){ throw new Error('응답 형식 오류'); } return data; });
+  }
+  function apiJsonp(params){
     return new Promise(function(resolve,reject){
-      if(API_URL.indexOf('PASTE_')===0){ reject(new Error('API_URL 미설정')); return; }
       var cbName='__jsonp_cb_'+(++cbSeq)+'_'+Date.now(), s=null;
       var timer=setTimeout(function(){ cleanup(); reject(new Error('timeout')); },20000);
       function cleanup(){ try{delete window[cbName];}catch(e){window[cbName]=undefined;} if(s&&s.parentNode)s.parentNode.removeChild(s); clearTimeout(timer); }
-      window[cbName]=function(data){ cleanup(); if(data&&data.error) reject(new Error(data.error)); else resolve(data); };
-      var qs=Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
+      window[cbName]=function(data){ cleanup(); resolve(data); };
       s=document.createElement('script');
-      s.src=API_URL+'?callback='+cbName+'&'+qs;
+      s.src=API_URL+'?callback='+cbName+'&'+qsOf(params);
       s.onerror=function(){ cleanup(); reject(new Error('network')); };
       document.body.appendChild(s);
     });
+  }
+  function api(params){
+    if(API_URL.indexOf('PASTE_')===0) return Promise.reject(new Error('API_URL 미설정'));
+    var first=(useJsonp||!window.fetch)?apiJsonp(params):apiFetch(params).catch(function(e){
+      // 완독 기록(complete)은 중복 기록 위험이 있어 재시도하지 않음. 나머지는 반복해도 결과가 같음
+      if(params.action==='complete')throw e;
+      return apiJsonp(params).then(function(d){ useJsonp=true; return d; });
+    });
+    return first.then(function(data){ if(data&&data.error)throw new Error(data.error); return data; });
+  }
+  var IS_KAKAO=/KAKAOTALK/i.test(navigator.userAgent);
+  function failHtml(msg){
+    var h='<div class="status">저장 서버 연결 실패: '+esc(msg);
+    if(IS_KAKAO){
+      h+='<br><br>카카오톡 안에서는 연결이 막힐 수 있습니다.<br>'
+        +'<a class="ext-btn" href="kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)+'">기본 브라우저로 열기</a>';
+    }else{
+      h+='<br><br><button class="ext-btn" onclick="location.reload()">다시 시도</button>';
+    }
+    return h+'</div>';
   }
 
   // ── 저장 요청 순차 처리(순서 보장) ──
@@ -268,7 +297,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   // 초기 로드
   bindControls(); bindDrag();
   api({action:'names'}).then(function(res){ initNames(res.names||[]); })
-    .catch(function(err){ document.getElementById('area').innerHTML='<div class="status">저장 서버 연결 실패: '+esc(err.message)+'<br>(index.html 상단 API_URL 설정을 확인하세요)</div>'; });
+    .catch(function(err){ document.getElementById('area').innerHTML=failHtml(err.message); });
 
   function initNames(names){
     var sel=document.getElementById('nameSel'); sel.innerHTML='';
