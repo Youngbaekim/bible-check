@@ -85,11 +85,18 @@
   .verse{background:var(--row-alt);border-left:3px solid var(--gold);padding:8px 12px;margin:12px 0 4px;
        font-size:12px;color:var(--muted);font-style:italic;border-radius:0 8px 8px 0;}
 
-  .book{margin-top:12px;}
-  .book-hdr{background:var(--ink);color:var(--bg);font-weight:700;font-size:13px;padding:6px 12px;
-       border-radius:8px 8px 0 0;display:flex;justify-content:space-between;align-items:center;}
-  .book-hdr .rng{font-size:10.5px;font-weight:400;opacity:.72;}
-  .book-body{background:var(--card);border:1px solid var(--line);border-top:none;border-radius:0 0 8px 8px;
+  /* 책 섹션: 짧은 책은 한 줄에 2~3권, 넘치면 다음 줄 */
+  #area{display:flex;flex-wrap:wrap;gap:14px 10px;margin-top:12px;align-items:flex-start;}
+  #area>.status{width:100%;}
+  .book{flex:1 1 auto;min-width:calc((100% - 20px) / 3);max-width:100%;}
+  .book-hdr{position:sticky;top:var(--stickyH,0px);z-index:5;background:var(--bg);
+       display:flex;align-items:center;gap:8px;padding:4px 2px 6px;}
+  .book-hdr .nm{font-family:'Noto Serif KR',serif;font-size:14.5px;font-weight:700;white-space:nowrap;}
+  .book-hdr .mini{flex:1 1 auto;min-width:36px;height:4px;border-radius:3px;background:var(--line);overflow:hidden;}
+  .book-hdr .mini>i{display:block;height:100%;width:0;background:var(--sat);border-radius:3px;transition:width .3s;}
+  .book-hdr .cnt{font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .book.done .book-hdr .cnt{color:var(--sat);font-weight:700;}
+  .book-body{background:var(--card);border:1px solid var(--line);border-radius:8px;
        padding:8px 10px;display:flex;flex-wrap:wrap;gap:4px;}
   .daymark{height:28px;padding:0 7px;border-radius:6px;background:var(--sat);color:#fff;font-size:11px;font-weight:700;
        display:inline-flex;align-items:center;white-space:nowrap;user-select:none;-webkit-user-select:none;letter-spacing:-.2px;}
@@ -310,7 +317,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     starts.forEach(function(g,i){dayAt[g]=i+1;});
     for(var bi=0;bi<BIBLE.books.length;bi++){
       var bk=BIBLE.books[bi];
-      html+='<div class="book" id="book-'+bi+'"><div class="book-hdr"><span>'+bk.n+'</span><span class="rng">'+bk.c+'장</span></div><div class="book-body">';
+      html+='<div class="book" id="book-'+bi+'"><div class="book-hdr"><span class="nm">'+bk.n+'</span><span class="mini"><i></i></span><span class="cnt">0 / '+bk.c+'</span></div><div class="book-body">';
       for(var c=1;c<=bk.c;c++){
         var gi=bookStart[bi]+c-1;
         if(dayAt[gi])html+='<span class="daymark" data-day="'+dayAt[gi]+'">Day '+dayAt[gi]+'</span>';
@@ -318,20 +325,41 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
       }
       html+='</div></div>';
     }
-    area.innerHTML=html; updateSummary();
+    area.innerHTML=html; syncSticky(); updateSummary();
   }
+  // 책별 진행 현황
+  function updateBooks(){
+    var cnt=[]; for(var b=0;b<BIBLE.books.length;b++)cnt.push(0);
+    for(var k in checkedSet){ var f=flat[k]; if(f)cnt[f.bi]++; }
+    for(var bi=0;bi<cnt.length;bi++){
+      var el=document.getElementById('book-'+bi); if(!el)continue;
+      var c=BIBLE.books[bi].c;
+      el.querySelector('.mini>i').style.width=(cnt[bi]/c*100)+'%';
+      el.querySelector('.cnt').textContent=cnt[bi]+' / '+c;
+      el.classList.toggle('done',cnt[bi]===c);
+    }
+  }
+  // 책 제목줄이 상단 고정영역 바로 아래에 붙도록
+  function syncSticky(){ var st=document.querySelector('.sticky'); if(st)document.documentElement.style.setProperty('--stickyH',st.offsetHeight+'px'); }
+  window.addEventListener('resize',syncSticky);
 
   // ── 스크롤 + 강조 ──
   function pulse(els){
     els.forEach(function(el){ el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); });
     setTimeout(function(){ els.forEach(function(el){el.classList.remove('pulse');}); },2300);
   }
+  // 대상이 속한 책의 제목이 보이도록 스크롤
   function scrollToEl(el,smooth){
     var stickyH=document.querySelector('.sticky').offsetHeight;
-    // 책의 앞부분이면 책 제목 줄까지 보이도록
+    var elTop=el.getBoundingClientRect().top+window.pageYOffset, y=elTop-stickyH-10;
     var book=el.closest&&el.closest('.book');
-    if(book&&el.getBoundingClientRect().top-book.getBoundingClientRect().top<110)el=book;
-    var y=el.getBoundingClientRect().top+window.pageYOffset-stickyH-10;
+    if(book){
+      var bookTop=book.getBoundingClientRect().top+window.pageYOffset;
+      var hdrH=book.querySelector('.book-hdr').offsetHeight;
+      var avail=window.innerHeight-stickyH;
+      // 책 첫머리부터 보여도 대상이 화면 안에 들어오면 책 제목부터, 아니면 고정된 책 제목 바로 아래로
+      y=(elTop-bookTop<avail*0.6)?(bookTop-stickyH-6):(elTop-stickyH-hdrH-12);
+    }
     window.scrollTo({top:Math.max(0,y),behavior:smooth?'smooth':'auto'});
   }
   function scrollTarget(){
@@ -479,6 +507,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   }
 
   function updateSummary(){
+    updateBooks();
     var total=flat.length,done=Object.keys(checkedSet).length,pct=total?Math.floor(done/total*100):0;
     if(done===total)pct=100;
     document.getElementById('pctV').textContent=pct+'%';
