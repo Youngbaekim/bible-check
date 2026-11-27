@@ -40,6 +40,11 @@
   header .wrap{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px;}
   header h1{font-family:'Noto Serif KR',serif;font-size:19px;font-weight:700;}
   header .sub{font-size:11.5px;opacity:.75;}
+  header .wrap{align-items:center;}
+  .hdr-right{display:flex;align-items:center;gap:10px;margin-left:auto;}
+  button.share-btn{font-size:12.5px;padding:5px 12px;border-radius:14px;background:transparent;color:inherit;border:1px solid currentColor;opacity:.9;}
+  button.share-btn::before{content:'↗ ';}
+  @media (max-width:480px){ header .sub{display:none;} }
 
   .sticky{position:sticky;top:0;z-index:20;background:var(--bg);padding-top:12px;}
   .controls{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;}
@@ -155,6 +160,7 @@
        border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-family:inherit;}
   .pin-in::placeholder{font-size:13px;letter-spacing:0;color:var(--muted);}
   .pin-err{color:var(--sun);font-weight:700;}
+  .share-ta{width:100%;height:150px;font:inherit;font-size:13px;line-height:1.5;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);resize:none;}
   .status{text-align:center;font-size:12.5px;color:var(--muted);padding:26px;}
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(80px);
        background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:all .25s;z-index:60;}
@@ -166,7 +172,8 @@
 
 <header><div class="wrap">
   <h1>📖 성경 1독 체크</h1>
-  <span class="sub">창세기 1장 → 요한계시록 22장 · 전 1,189장</span>
+  <span class="hdr-right"><span class="sub">창세기 1장 → 요한계시록 22장 · 전 1,189장</span>
+  <button id="shareBtn" class="share-btn" title="오늘 진도를 소그룹에 공유">공유</button></span>
 </div></header>
 
 <div class="sticky"><div class="wrap">
@@ -400,6 +407,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     document.getElementById('statLast').addEventListener('click',goToday);
     document.getElementById('statRound').addEventListener('click',showCompletions);
     document.getElementById('resetBtn').addEventListener('click',confirmRestart);
+    document.getElementById('shareBtn').addEventListener('click',shareProgress);
   }
 
   function addName(){
@@ -662,6 +670,55 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   }
 
   function fmtDate(d){ return String(d||'').slice(0,10).replace(/-/g,'.'); }
+  // ── 진도 공유 (소그룹 단톡방용 문구) ──
+  function dayOf(gi){
+    var st=BIBLE.segments[curPlan], d=0;
+    for(var i=0;i<st.length;i++){ if(st[i]<=gi)d=i+1; else break; }
+    return d;
+  }
+  function shareText(){
+    var total=flat.length, done=Object.keys(checkedSet).length;
+    var pct=done===total?100:Math.floor(done/total*100);
+    var lines=['📖 '+curName+' · 성경 1독 ('+curPlan+'일 플랜)'];
+    var gi=scrollTarget();
+    if(gi<0) lines.push('아직 시작 전입니다');
+    else{
+      var f=flat[gi], where=BIBLE.books[f.bi].n+' '+f.ch+'장까지 (Day '+dayOf(gi)+')';
+      var ds=daysSince(lastDate);
+      if(ds===0) lines.push('오늘 읽은 곳: '+where);
+      else lines.push('마지막 읽은 곳: '+where+(ds===1?' · 어제':(ds!=null?' · '+ds+'일 전':'')));
+    }
+    lines.push('누적 '+done.toLocaleString()+' / '+total.toLocaleString()+'장 ('+pct+'%)'+(roundStart?' · 시작 '+fmtDate(roundStart):''));
+    lines.push('현재 '+completions.length+'독 · 함께 읽어요 🙏');
+    lines.push(location.origin+location.pathname);
+    return lines.join('\n');
+  }
+  function copyText(txt){
+    if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(txt);
+    return new Promise(function(res,rej){
+      var ta=document.createElement('textarea'); ta.value=txt; ta.setAttribute('readonly','');
+      ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select();
+      var ok=false; try{ ok=document.execCommand('copy'); }catch(e){}
+      ta.remove(); ok?res():rej(new Error('copy'));
+    });
+  }
+  function shareProgress(){
+    if(!curName){ toast('참여자를 먼저 선택하세요'); return; }
+    var txt=shareText();
+    if(navigator.share){
+      navigator.share({text:txt}).catch(function(e){ if(!e||e.name!=='AbortError')fallback(); });
+      return;
+    }
+    fallback();
+    function fallback(){
+      copyText(txt).then(function(){ toast('진도 문구를 복사했습니다. 단톡방에 붙여 넣으세요'); })
+        .catch(function(){
+          // 복사도 막힌 환경(일부 앱 내 브라우저): 직접 길게 눌러 복사
+          modal('진도 공유','<textarea class="share-ta" readonly>'+esc(txt)+'</textarea><p class="muted">길게 눌러 전체 선택 후 복사하세요.</p>',[{label:'닫기',value:null}]);
+        });
+    }
+  }
+
   // ── 새로 시작: 현재 회차 체크·시작일 초기화 (완독 기록은 유지) ──
   function confirmRestart(){
     if(!curName){ toast('참여자를 먼저 선택하세요'); return; }
