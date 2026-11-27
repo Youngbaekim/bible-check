@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>성경 1독 체크</title>
+<title>1426 성경통독</title>
 <style>
   :root{
     --ink:#2c1f0e; --gold:#b8955a; --gold-soft:#c9ab6d;
@@ -171,7 +171,7 @@
 <body>
 
 <header><div class="wrap">
-  <h1>📖 성경 1독 체크</h1>
+  <h1>📖 1426 성경통독</h1>
   <span class="hdr-right"><span class="sub">창세기 1장 → 요한계시록 22장 · 전 1,189장</span>
   <button id="shareBtn" class="share-btn" title="오늘 진도를 소그룹에 공유">공유</button></span>
 </div></header>
@@ -681,7 +681,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   function shareText(){
     var total=flat.length, done=Object.keys(checkedSet).length;
     var pct=done===total?100:Math.floor(done/total*100);
-    var lines=['📖 '+curName+' · 성경 1독 ('+curPlan+'일 플랜)'];
+    var lines=['📖 '+curName+' · '+curPlan+'일 플랜 진행중'];
     var gi=scrollTarget();
     if(gi<0) lines.push('아직 시작 전입니다');
     else{
