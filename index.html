@@ -142,6 +142,10 @@
     .summary{gap:5px;} .stat{padding:8px 3px;min-width:0;}
     .ctrl-row{gap:6px;} .tab .sm{font-size:9px;letter-spacing:-.3px;} }
   .ctrl-row.plan-row{flex-wrap:nowrap;}
+  /* 플랜 라벨 2줄: 위 '플랜'은 기간과, 아래 '(하루)'는 하루 시간과 같은 높이 */
+  .tab .big{line-height:22px;} .tab .sm{display:block;line-height:14px;}
+  .plan-lbl{display:flex;flex-direction:column;align-self:stretch;justify-content:center;text-align:center;padding:2px 0;}
+  .plan-lbl .pl-a{line-height:22px;} .plan-lbl .pl-b{line-height:14px;font-size:10.5px;font-weight:500;opacity:.85;}
   @media (max-width:480px){ .plan-row .tabs{gap:4px;} .plan-row .tab{padding:7px 0;} .tab .big{font-size:13px;letter-spacing:-.3px;}
     .tab .sm{font-size:9px;letter-spacing:-.5px;} button.reset-btn{padding:0 7px;font-size:17px;} } .plan-row .tabs{min-width:0;} .plan-row .tab{min-width:0;}
   button.reset-btn{flex:0 0 auto;align-self:stretch;font-size:19px;line-height:1;padding:0 10px;background:transparent;color:var(--sun);border:1px solid var(--line);}
@@ -175,7 +179,7 @@
       <button id="themeBtn" class="theme-btn" title="라이트/다크 모드 전환" aria-label="라이트/다크 모드 전환">🌙</button>
     </div>
     <div class="ctrl-row plan-row">
-      <label class="lbl">플랜</label>
+      <label class="lbl plan-lbl"><span class="pl-a">플랜</span><span class="pl-b">(하루)</span></label>
       <div class="tabs">
         <div class="tab" data-plan="30" title="하루 낭독 약 2시간 20분 (전체 약 70시간 기준)"><span class="big">30일</span><span class="sm">2시간20분</span></div>
         <div class="tab active" data-plan="90" title="하루 낭독 약 47분 (전체 약 70시간 기준)"><span class="big">90일</span><span class="sm">약 47분</span></div>
