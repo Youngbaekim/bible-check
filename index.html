@@ -172,7 +172,8 @@
   .pin-in::placeholder{font-size:13px;letter-spacing:0;color:var(--muted);}
   .pin-err{color:var(--sun);font-weight:700;}
   .share-ta{width:100%;height:150px;font:inherit;font-size:13px;line-height:1.5;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);resize:none;}
-  button.guide-btn{flex:0 0 auto;}
+  button.guide-btn,button.lang-btn{flex:0 0 auto;}
+  button.lang-btn{font-size:12px;letter-spacing:.3px;min-width:38px;padding-left:8px;padding-right:8px;}
   .book-hdr .nm{cursor:pointer;}
   .book-hdr .nm .en{margin-left:6px;font-family:'Noto Sans KR',-apple-system,'Segoe UI',sans-serif;font-size:11.5px;font-weight:500;color:var(--muted);letter-spacing:.1px;}
   .book-hdr .nm:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line);}
@@ -196,6 +197,8 @@
   @keyframes waterGlow{0%,100%{box-shadow:0 10px 30px rgba(0,0,0,.3),0 0 10px rgba(56,182,224,.35)}
        50%{box-shadow:0 10px 30px rgba(0,0,0,.3),0 0 24px rgba(143,227,245,.65)}}
   @media (prefers-reduced-motion:reduce){.modal.water{animation:none;}}
+  .name-modal{display:block;width:100%;margin-top:6px;font:inherit;font-size:15px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);}
+  @media (max-width:480px){ .name-row input.name-new{display:none;} label.lbl{min-width:0;} }
   .status{text-align:center;font-size:12.5px;color:var(--muted);padding:26px;}
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(80px);
        background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:all .25s;z-index:60;}
@@ -206,47 +209,48 @@
 <body>
 
 <header><div class="wrap">
-  <h1>📖 1426 성경통독</h1>
-  <span class="hdr-right"><span class="sub">창세기 1장 → 요한계시록 22장 · 전 1,189장</span>
-  <button id="installBtn" class="share-btn install-btn" title="홈 화면에 앱으로 설치" hidden>설치</button>
-  <button id="shareBtn" class="share-btn" title="오늘 진도를 소그룹에 공유">공유</button></span>
+  <h1>📖 <span data-i="app">1426 성경통독</span></h1>
+  <span class="hdr-right"><span class="sub" data-i="sub">창세기 1장 → 요한계시록 22장 · 전 1,189장</span>
+  <button id="installBtn" class="share-btn install-btn" data-i="install" data-it="installT" title="홈 화면에 앱으로 설치" hidden>설치</button>
+  <button id="shareBtn" class="share-btn" data-i="share" data-it="shareT" title="오늘 진도를 소그룹에 공유">공유</button></span>
 </div></header>
 
 <div class="sticky"><div class="wrap">
   <div class="controls">
     <div class="ctrl-row name-row">
-      <label class="lbl" for="nameSel">참여자</label>
+      <label class="lbl" for="nameSel" data-i="who">참여자</label>
       <select id="nameSel"></select>
-      <input type="text" class="name-new" id="nameNew" placeholder="새 이름" maxlength="20">
-      <button id="addNameBtn" class="ghost">추가</button>
-      <button id="guideBtn" class="ghost guide-btn" title="앱 사용 안내">안내</button>
-      <button id="themeBtn" class="theme-btn" title="라이트/다크 모드 전환" aria-label="라이트/다크 모드 전환">🌙</button>
+      <input type="text" class="name-new" id="nameNew" placeholder="새 이름" data-ip="newName" maxlength="20">
+      <button id="addNameBtn" class="ghost" data-i="add">추가</button>
+      <button id="langBtn" class="ghost lang-btn" title="English로 보기">EN</button>
+      <button id="guideBtn" class="ghost guide-btn" data-i="guide" data-it="guideT" title="앱 사용 안내">안내</button>
+      <button id="themeBtn" class="theme-btn" data-it="themeT" data-ia="themeT" title="라이트/다크 모드 전환" aria-label="라이트/다크 모드 전환">🌙</button>
     </div>
     <div class="ctrl-row plan-row">
-      <label class="lbl plan-lbl"><span class="pl-a">플랜</span><span class="pl-b">(하루)</span></label>
+      <label class="lbl plan-lbl"><span class="pl-a" data-i="plan">플랜</span><span class="pl-b" data-i="perDay">(하루)</span></label>
       <div class="tabs">
-        <div class="tab" data-plan="30" title="하루 낭독 약 2시간 20분 (전체 약 70시간 기준)"><span class="big">30일</span><span class="sm">2시간20분</span></div>
-        <div class="tab active" data-plan="90" title="하루 낭독 약 47분 (전체 약 70시간 기준)"><span class="big">90일</span><span class="sm">약 47분</span></div>
-        <div class="tab" data-plan="120" title="하루 낭독 약 35분 (전체 약 70시간 기준)"><span class="big">120일</span><span class="sm">약 35분</span></div>
-        <div class="tab" data-plan="180" title="하루 낭독 약 23분 (전체 약 70시간 기준)"><span class="big">180일</span><span class="sm">약 23분</span></div>
-        <div class="tab" data-plan="365" title="하루 낭독 약 12분 (전체 약 70시간 기준)"><span class="big">365일</span><span class="sm">약 12분</span></div>
+        <div class="tab" data-plan="30" title="하루 낭독 약 2시간 20분 (전체 약 70시간 기준)"><span class="big" data-i="d30">30일</span><span class="sm" data-i="t30">2시간20분</span></div>
+        <div class="tab active" data-plan="90" title="하루 낭독 약 47분 (전체 약 70시간 기준)"><span class="big" data-i="d90">90일</span><span class="sm" data-i="t90">약 47분</span></div>
+        <div class="tab" data-plan="120" title="하루 낭독 약 35분 (전체 약 70시간 기준)"><span class="big" data-i="d120">120일</span><span class="sm" data-i="t120">약 35분</span></div>
+        <div class="tab" data-plan="180" title="하루 낭독 약 23분 (전체 약 70시간 기준)"><span class="big" data-i="d180">180일</span><span class="sm" data-i="t180">약 23분</span></div>
+        <div class="tab" data-plan="365" title="하루 낭독 약 12분 (전체 약 70시간 기준)"><span class="big" data-i="d365">365일</span><span class="sm" data-i="t365">약 12분</span></div>
       </div>
-      <button id="resetBtn" class="ghost reset-btn" title="새로 시작 (현재 읽기 기록 초기화)" aria-label="새로 시작">↺</button>
+      <button id="resetBtn" class="ghost reset-btn" data-it="resetT" data-ia="restartT" title="새로 시작 (현재 읽기 기록 초기화)" aria-label="새로 시작">↺</button>
     </div>
   </div>
   <div class="summary">
-    <div class="stat click" id="statLast" title="오늘 읽을 Day로 이동"><div class="v" id="lastV">—</div><div class="k">마지막 읽기</div></div>
-    <div class="stat click" id="statPct" title="마지막 체크 위치로 이동"><div class="v" id="pctV">0%</div><div class="k" id="roundStartV">시작: —</div></div>
-    <div class="stat"><div class="v" id="cntV">0 / 1189</div><div class="k">읽은 장</div></div>
-    <div class="stat click" id="statRound" title="완독 기록 보기"><div class="v" id="roundV">0독</div><div class="k">현재 완독</div></div>
+    <div class="stat click" id="statLast" data-it="lastT" title="오늘 읽을 Day로 이동"><div class="v" id="lastV">—</div><div class="k" data-i="lastK">마지막 읽기</div></div>
+    <div class="stat click" id="statPct" data-it="pctT" title="마지막 체크 위치로 이동"><div class="v" id="pctV">0%</div><div class="k" id="roundStartV">시작: —</div></div>
+    <div class="stat"><div class="v" id="cntV">0 / 1189</div><div class="k" data-i="cntK">읽은 장</div></div>
+    <div class="stat click" id="statRound" data-it="roundT" title="완독 기록 보기"><div class="v" id="roundV">0독</div><div class="k" data-i="roundK">현재 완독</div></div>
   </div>
   <div class="bar"><span id="fill"></span></div>
 </div></div>
 
 <div class="wrap">
-  <div class="verse">"여호와의 율법을 즐거워하여 그의 율법을 주야로 묵상하는도다 … 그가 하는 모든 일이 다 형통하리로다" — 시편 1:2~3</div>
-  <div id="area"><div class="status">불러오는 중…</div></div>
-  <footer>GitHub Pages + Google Apps Script · 길게 눌러(마우스는 누른 채) 끌면 여러 장을 한 번에 체크합니다</footer>
+  <div class="verse" data-i="verse">"여호와의 율법을 즐거워하여 그의 율법을 주야로 묵상하는도다 … 그가 하는 모든 일이 다 형통하리로다" — 시편 1:2~3</div>
+  <div id="area"><div class="status" data-i="loading">불러오는 중…</div></div>
+  <footer data-i="footer">GitHub Pages + Google Apps Script · 길게 눌러(마우스는 누른 채) 끌면 여러 장을 한 번에 체크합니다</footer>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -282,6 +286,30 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
 </script>
 <script>const BIBLE={"books":[{"n":"창세기","c":50},{"n":"출애굽기","c":40},{"n":"레위기","c":27},{"n":"민수기","c":36},{"n":"신명기","c":34},{"n":"여호수아","c":24},{"n":"사사기","c":21},{"n":"룻기","c":4},{"n":"사무엘상","c":31},{"n":"사무엘하","c":24},{"n":"열왕기상","c":22},{"n":"열왕기하","c":25},{"n":"역대상","c":29},{"n":"역대하","c":36},{"n":"에스라","c":10},{"n":"느헤미야","c":13},{"n":"에스더","c":10},{"n":"욥기","c":42},{"n":"시편","c":150},{"n":"잠언","c":31},{"n":"전도서","c":12},{"n":"아가","c":8},{"n":"이사야","c":66},{"n":"예레미야","c":52},{"n":"예레미야애가","c":5},{"n":"에스겔","c":48},{"n":"다니엘","c":12},{"n":"호세아","c":14},{"n":"요엘","c":3},{"n":"아모스","c":9},{"n":"오바댜","c":1},{"n":"요나","c":4},{"n":"미가","c":7},{"n":"나훔","c":3},{"n":"하박국","c":3},{"n":"스바냐","c":3},{"n":"학개","c":2},{"n":"스가랴","c":14},{"n":"말라기","c":4},{"n":"마태복음","c":28},{"n":"마가복음","c":16},{"n":"누가복음","c":24},{"n":"요한복음","c":21},{"n":"사도행전","c":28},{"n":"로마서","c":16},{"n":"고린도전서","c":16},{"n":"고린도후서","c":13},{"n":"갈라디아서","c":6},{"n":"에베소서","c":6},{"n":"빌립보서","c":4},{"n":"골로새서","c":4},{"n":"데살로니가전서","c":5},{"n":"데살로니가후서","c":3},{"n":"디모데전서","c":6},{"n":"디모데후서","c":4},{"n":"디도서","c":3},{"n":"빌레몬서","c":1},{"n":"히브리서","c":13},{"n":"야고보서","c":5},{"n":"베드로전서","c":5},{"n":"베드로후서","c":3},{"n":"요한일서","c":5},{"n":"요한이서","c":1},{"n":"요한삼서","c":1},{"n":"유다서","c":1},{"n":"요한계시록","c":22}],"totalChapters":1189,"planDays":{"30":30,"90":90,"120":120,"180":180,"365":365},"segments":{"30":[0,36,71,104,133,165,205,243,282,310,343,382,422,467,525,555,630,668,723,771,811,848,902,947,971,994,1018,1047,1089,1139],"90":[0,14,26,36,46,59,71,82,94,104,115,124,133,143,154,165,180,193,205,216,229,243,254,269,282,292,301,310,321,332,343,353,366,382,397,410,422,438,452,467,480,505,525,541,547,555,582,600,630,642,654,668,688,707,723,743,756,771,785,797,811,824,836,848,859,879,902,923,938,947,955,963,971,979,985,994,1001,1008,1018,1027,1037,1047,1060,1074,1089,1103,1120,1139,1153,1170],"120":[0,10,21,28,36,43,52,62,71,79,87,96,104,113,119,125,133,141,149,156,165,176,185,196,205,213,221,231,243,252,261,271,282,290,297,303,310,318,327,336,343,349,360,370,382,394,404,413,422,432,445,455,467,476,496,511,525,539,544,549,555,580,591,610,630,639,648,656,668,684,698,712,723,738,750,760,771,781,793,801,811,821,830,839,848,856,868,884,902,917,933,941,947,954,959,966,971,976,982,987,994,999,1004,1010,1018,1026,1032,1039,1047,1057,1068,1077,1089,1100,1110,1124,1139,1149,1161,1176],"180":[0,7,14,21,26,31,36,41,46,52,59,65,71,77,82,87,94,99,104,110,115,119,124,128,133,139,143,149,154,158,165,172,180,185,193,198,205,211,216,221,229,235,243,250,254,261,269,276,282,287,292,297,301,305,310,315,321,327,332,339,343,347,353,360,366,373,382,390,397,404,410,417,422,427,438,445,452,459,467,473,480,496,505,515,525,537,541,545,547,550,555,567,582,591,600,614,630,636,642,648,654,660,668,680,688,698,707,716,723,732,743,750,756,764,771,777,785,793,797,803,811,817,824,830,836,842,848,853,859,868,879,889,902,911,923,933,938,942,947,952,955,959,963,967,971,975,979,982,985,990,994,997,1001,1004,1008,1012,1018,1023,1027,1032,1037,1042,1047,1054,1060,1068,1074,1080,1089,1096,1103,1110,1120,1129,1139,1145,1153,1161,1170,1180],"365":[0,4,7,10,14,18,21,24,25,28,30,32,35,38,41,43,45,48,51,55,58,61,64,67,70,73,76,78,80,84,86,89,92,95,98,101,103,105,108,111,114,116,118,120,122,124,126,128,131,133,137,139,143,144,147,149,151,154,157,159,162,165,169,173,177,181,182,185,189,193,196,198,202,205,208,210,213,216,219,221,224,229,231,234,238,242,246,250,252,254,256,260,264,268,270,274,279,281,284,286,289,292,293,296,298,300,303,304,306,309,311,313,317,319,322,326,328,331,334,337,339,342,344,345,347,350,354,357,361,364,367,371,374,378,383,387,391,395,398,401,405,407,411,413,417,420,422,425,427,432,438,442,445,448,452,455,458,463,466,469,472,475,478,486,494,498,504,510,514,518,523,529,535,537,540,541,543,545,546,548,550,551,559,565,569,579,583,589,593,597,602,608,616,621,626,631,634,637,640,643,646,649,651,654,657,661,665,669,675,680,684,689,693,698,703,708,712,716,720,723,727,732,738,743,747,750,752,756,760,763,768,771,774,777,780,784,789,793,795,796,800,802,806,810,813,817,819,823,826,829,832,835,837,841,844,847,849,852,854,857,861,864,871,877,881,886,891,898,903,908,913,919,925,930,934,936,939,941,942,945,948,950,952,954,955,957,959,962,963,966,967,969,971,973,974,976,978,980,982,983,985,987,990,992,994,995,997,998,1001,1003,1004,1006,1008,1009,1012,1015,1017,1020,1022,1025,1027,1028,1031,1033,1036,1038,1040,1043,1046,1049,1052,1055,1058,1062,1065,1069,1072,1076,1077,1081,1086,1090,1094,1097,1101,1104,1107,1111,1116,1121,1125,1130,1135,1140,1143,1145,1149,1153,1157,1162,1166,1170,1176,1181,1185]}};</script>
 <script>
+  var I18N={"app": ["1426 성경통독", "1426 Bible Reading"], "sub": ["창세기 1장 → 요한계시록 22장 · 전 1,189장", "Genesis 1 → Revelation 22 · 1,189 chapters"], "install": ["설치", "Install"], "installT": ["홈 화면에 앱으로 설치", "Install as an app on your home screen"], "share": ["공유", "Share"], "shareT": ["오늘 진도를 소그룹에 공유", "Share today's progress with your group"], "who": ["참여자", "Reader"], "newName": ["새 이름", "New name"], "add": ["추가", "Add"], "guide": ["안내", "Help"], "guideT": ["앱 사용 안내", "How to use this app"], "langT": ["English로 보기", "한국어로 보기"], "themeT": ["라이트/다크 모드 전환", "Toggle light / dark mode"], "plan": ["플랜", "Plan"], "perDay": ["(하루)", "(daily)"], "d30": ["30일", "30d"], "d90": ["90일", "90d"], "d120": ["120일", "120d"], "d180": ["180일", "180d"], "d365": ["365일", "365d"], "t30": ["2시간20분", "2h 20m"], "t90": ["약 47분", "~47 min"], "t120": ["약 35분", "~35 min"], "t180": ["약 23분", "~23 min"], "t365": ["약 12분", "~12 min"], "tabT": ["하루 낭독 {0} (전체 약 70시간 기준)", "About {0} of reading aloud per day (≈70 hours total)"], "resetT": ["새로 시작 (현재 읽기 기록 초기화)", "Start over (clear current progress)"], "lastT": ["오늘 읽을 Day로 이동", "Go to today's Day"], "pctT": ["마지막 체크 위치로 이동", "Go to your last checked chapter"], "roundT": ["완독 기록 보기", "View completion history"], "lastK": ["마지막 읽기", "Last read"], "cntK": ["읽은 장", "Chapters read"], "roundK": ["현재 완독", "Completed"], "start": ["시작: {0}", "Start: {0}"], "verse": ["\"여호와의 율법을 즐거워하여 그의 율법을 주야로 묵상하는도다 … 그가 하는 모든 일이 다 형통하리로다\" — 시편 1:2~3", "\"But his delight is in the law of the LORD; and in his law doth he meditate day and night … and whatsoever he doeth shall prosper.\" — Psalm 1:2–3 (KJV)"], "loading": ["불러오는 중…", "Loading…"], "footer": ["GitHub Pages + Google Apps Script · 길게 눌러(마우스는 누른 채) 끌면 여러 장을 한 번에 체크합니다", "GitHub Pages + Google Apps Script · Long-press (or hold the mouse) and drag to check several chapters at once"], "fmtErr": ["응답 형식 오류", "Invalid server response"], "noUrl": ["API_URL 미설정", "API_URL not set"], "connFail": ["저장 서버 연결 실패: {0}", "Could not reach the server: {0}"], "kakaoBlock": ["카카오톡 안에서는 연결이 막힐 수 있습니다.", "Connections may be blocked inside KakaoTalk."], "openBrowser": ["기본 브라우저로 열기", "Open in default browser"], "retry": ["다시 시도", "Try again"], "PIN_REQUIRED": ["PIN이 필요합니다", "PIN required"], "PIN_WRONG": ["PIN이 맞지 않습니다", "Incorrect PIN"], "PIN_SETUP": ["PIN을 먼저 설정하세요", "Please set a PIN first"], "PIN_EXISTS": ["이미 PIN이 설정된 이름입니다", "This name already has a PIN"], "pinEnterT": ["PIN 입력", "Enter PIN"], "pinSetT": ["PIN 정하기", "Set PIN"], "pinSetMsg": ["숫자 4자리 PIN을 정하세요.", "Choose a 4-digit PIN."], "pinOnce": ["처음 한 번만 정하면, 이 기기에서는 다시 묻지 않습니다.", "Set it once — this device won't ask again."], "pinEnterMsg": ["숫자 4자리 PIN을 입력하세요.", "Enter your 4-digit PIN."], "again": ["한 번 더", "Repeat"], "ok": ["확인", "OK"], "cancel": ["취소", "Cancel"], "need4": ["숫자 4자리를 입력하세요", "Please enter 4 digits"], "pinMismatch": ["두 번 입력한 PIN이 다릅니다", "The two PINs do not match"], "pinLocked": ["\"{0}\" 님의 기록은 PIN을 입력해야 볼 수 있습니다.", "Enter the PIN to view \"{0}\"’s progress."], "chooseName": ["— 이름 선택 —", "— Select a name —"], "addFirst": ["— 이름을 추가하세요 —", "— Add a name —"], "enterName": ["이름을 입력하세요", "Please enter a name"], "added": ["\"{0}\" 참여자가 추가되었습니다", "\"{0}\" has been added"], "nameExists": ["이미 있는 이름입니다. PIN을 입력하세요", "That name exists. Please enter its PIN"], "addFail": ["추가 실패: {0}", "Could not add: {0}"], "pinChecking": ["PIN 확인 중…", "Checking PIN…"], "pinSetting": ["PIN 설정 중…", "Setting PIN…"], "pinSaved": ["PIN이 설정되었습니다", "PIN saved"], "pinSetFail": ["PIN 설정 실패: {0}", "Could not set PIN: {0}"], "pickFirst": ["먼저 참여자 이름을 추가하거나 선택하세요.", "Add or select a reader first."], "openBookT": ["{0} 1장을 1426 성경에서 열기", "Open {0} 1 in 1426 Bible"], "openDayT": ["Day {0} · 1426 성경에서 열기", "Day {0} · open in 1426 Bible"], "opening": ["{0} {1}장을 1426 성경에서 엽니다", "Opening {0} {1} in 1426 Bible"], "noChecks": ["아직 체크한 장이 없습니다", "No chapters checked yet"], "selectReader": ["참여자를 먼저 선택하세요", "Please select a reader first"], "noStart": ["회차 시작일이 없습니다 (첫 체크일이 시작일이 됩니다)", "No start date yet (your first check sets it)"], "planOver": ["플랜 기간({0}일)이 지났습니다 · 마지막 Day {0}", "The {0}-day plan has ended · last Day {0}"], "todayIs": ["오늘은 Day {0} ({1}장)", "Today is Day {0} ({1} chapters)"], "saveFail": ["저장 실패: {0} — 새로고침 후 확인하세요", "Save failed: {0} — please reload and check"], "congrats": ["🎉 축하합니다. 1독을 완료하셨습니다.", "🎉 Congratulations! You've read the whole Bible."], "recordQ": ["완료일자를 기록하시겠습니까?", "Record the completion date?"], "yes": ["예", "Yes"], "no": ["아니오", "No"], "recorded": ["{0}독 완료일({1})이 기록되었습니다", "Completion #{0} ({1}) recorded"], "newRoundQ": ["새 회독을 시작할까요?", "Start a new round?"], "newRoundMsg": ["체크한 1,189장을 모두 해제하고 처음부터 다시 시작합니다.", "All 1,189 checks will be cleared and you'll start from the beginning."], "keepHistory": ["완독 기록은 그대로 남습니다.", "Your completion history is kept."], "yesNew": ["예, 새로 시작", "Yes, start over"], "newRoundStarted": ["새 회독을 시작합니다", "New round started"], "recordFail": ["기록 실패: {0}", "Could not record: {0}"], "guideTitle": ["1426 성경통독 안내", "1426 Bible Reading · Guide"], "close": ["닫기", "Close"], "planOngoing": ["{0}일 플랜 진행중", "on the {0}-day plan"], "notStarted": ["아직 시작 전입니다", "Not started yet"], "upTo": ["{0} {1}장까지 (Day {2})", "up to {0} {1} (Day {2})"], "readToday": ["오늘 읽은 곳: {0}", "Read today: {0}"], "lastRead": ["마지막 읽은 곳: {0}", "Last read: {0}"], "yesterdaySfx": [" · 어제", " · yesterday"], "daysAgoSfx": [" · {0}일 전", " · {0} days ago"], "total": ["누적 {0} / {1}장 ({2}%)", "{0} / {1} chapters ({2}%)"], "startSfx": [" · 시작 {0}", " · started {0}"], "together": ["함께 읽어요 🙏", "Let's read together 🙏"], "loadFirst": ["기록을 불러온 뒤에 이용할 수 있습니다", "Available after your progress is loaded"], "copied": ["진도 문구를 복사했습니다. 단톡방에 붙여 넣으세요", "Progress copied. Paste it into your group chat"], "shareT2": ["진도 공유", "Share progress"], "longPress": ["길게 눌러 전체 선택 후 복사하세요.", "Long-press to select all, then copy."], "restartT": ["새로 시작", "Start over"], "restartMsg1": ["현재 읽기 기록을 모두 초기화하며,<br>돌이킬 수 없습니다.", "This clears all current progress<br>and cannot be undone."], "restartMsg2": ["새 마음 새 뜻으로 다시 시작하시겠습니까?", "Start again with a fresh heart?"], "goBack": ["돌아가기", "Go back"], "restarted": ["새로 시작합니다. 첫 체크일이 시작일이 됩니다", "Starting over. Your first check sets the start date"], "resetFail": ["초기화 실패: {0}", "Could not reset: {0}"], "noHistory": ["아직 완독 기록이 없습니다.", "No completions yet."], "thRound": ["회독", "Round"], "thStart": ["시작일", "Start"], "thEnd": ["완독일", "Finished"], "thDays": ["소요", "Days"], "nDays": ["{0}일", "{0} d"], "nRound": ["{0}독", "#{0}"], "historyT": ["{0} 님의 완독 기록", "{0}’s completion history"], "roundV": ["{0}독", "{0}×"], "today": ["오늘", "Today"], "yesterday": ["어제", "Yesterday"], "daysAgo": ["{0}일 전", "{0} days ago"], "installed": ["홈 화면에 설치되었습니다", "Installed on your home screen"], "installTitle": ["앱으로 설치", "Install app"], "kakaoInstall": ["<p>카카오톡 안에서는 설치할 수 없습니다.</p><p>기본 브라우저로 연 뒤 [설치]를 눌러 주세요.</p>", "<p>Apps can't be installed inside KakaoTalk.</p><p>Open in your default browser, then tap [Install].</p>"], "openInBrowser": ["브라우저로 열기", "Open in browser"], "iosTitle": ["홈 화면에 추가", "Add to Home Screen"], "iosMsg": ["<p>사파리 하단의 <b>공유 버튼(□↑)</b>을 누른 뒤</p><p><b>[홈 화면에 추가]</b>를 선택하세요.</p>", "<p>Tap the <b>Share button (□↑)</b> in Safari,</p><p>then choose <b>[Add to Home Screen]</b>.</p>"], "otherMsg": ["<p>브라우저 메뉴(⋮)에서<br><b>[앱 설치]</b> 또는 <b>[홈 화면에 추가]</b>를 선택하세요.</p>", "<p>From the browser menu (⋮), choose<br><b>[Install app]</b> or <b>[Add to Home screen]</b>.</p>"]};
+  // ── 한/영 표시 ──
+  var LANG=(function(){ try{ var v=localStorage.getItem('bibleCheckLang'); if(v==='ko'||v==='en')return v; }catch(e){}
+    return /^ko/i.test(navigator.language||'ko')?'ko':'en'; })();
+  function t(k){ var e=I18N[k]; var str=e?e[LANG==='en'?1:0]:k; for(var i=1;i<arguments.length;i++)str=str.split('{'+(i-1)+'}').join(arguments[i]); return str; }
+  function bn(bi){ return LANG==='en'?BOOK_EN[bi]:BIBLE.books[bi].n; }       // 현재 언어의 책 이름
+  function applyStatic(){
+    document.documentElement.lang=LANG;
+    document.title=t('app');
+    document.querySelectorAll('[data-i]').forEach(function(el){ el.textContent=t(el.getAttribute('data-i')); });
+    document.querySelectorAll('[data-it]').forEach(function(el){ el.title=t(el.getAttribute('data-it')); });
+    document.querySelectorAll('[data-ia]').forEach(function(el){ el.setAttribute('aria-label',t(el.getAttribute('data-ia'))); });
+    document.querySelectorAll('[data-ip]').forEach(function(el){ el.placeholder=t(el.getAttribute('data-ip')); });
+    document.querySelectorAll('.tab').forEach(function(el){ var d=el.getAttribute('data-plan'); el.title=t('tabT',t('t'+d)); });
+    var lb=document.getElementById('langBtn'); if(lb){ lb.textContent=LANG==='en'?'KO':'EN'; lb.title=t('langT'); }
+    var ph=document.querySelector('#nameSel option[value=""]'); if(ph)ph.textContent=t(ph.getAttribute('data-k')||'chooseName');
+    var st=document.querySelector('#area>.status'); if(st&&st.getAttribute('data-i'))st.textContent=t(st.getAttribute('data-i'));
+  }
+  function setLang(l){
+    LANG=l; try{ localStorage.setItem('bibleCheckLang',l); }catch(e){}
+    applyStatic();
+    if(curName&&stateReady){ var y=window.pageYOffset; render(); window.scrollTo(0,y); } else if(!curName) render();
+    updateSummary();
+  }
   var flat=[], bookStart=[], curPlan='90', curName='', checkedSet={}, lastDate='', lastIndex=-1, completions=[], roundStart='', cbSeq=0;
   var TOTAL=BIBLE.totalChapters;
 
@@ -294,7 +322,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     var t=setTimeout(function(){ if(ctl)ctl.abort(); },20000);
     return fetch(API_URL+'?'+qsOf(params),{method:'GET',redirect:'follow',cache:'no-store',signal:ctl?ctl.signal:undefined})
       .then(function(r){ clearTimeout(t); if(!r.ok)throw new Error('HTTP '+r.status); return r.text(); })
-      .then(function(txt){ var data; try{data=JSON.parse(txt);}catch(e){ throw new Error('응답 형식 오류'); } return data; });
+      .then(function(txt){ var data; try{data=JSON.parse(txt);}catch(e){ throw new Error(t('fmtErr')); } return data; });
   }
   function apiJsonp(params){
     return new Promise(function(resolve,reject){
@@ -309,7 +337,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     });
   }
   function api(params){
-    if(API_URL.indexOf('PASTE_')===0) return Promise.reject(new Error('API_URL 미설정'));
+    if(API_URL.indexOf('PASTE_')===0) return Promise.reject(new Error(t('noUrl')));
     if(params.name&&params.action!=='setpin'&&params.pin===undefined){
       var q={}; for(var k in params)q[k]=params[k]; q.pin=getPin(params.name); params=q;
     }
@@ -322,12 +350,12 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   }
   var IS_KAKAO=/KAKAOTALK/i.test(navigator.userAgent);
   function failHtml(msg){
-    var h='<div class="status">저장 서버 연결 실패: '+esc(msg);
+    var h='<div class="status">'+t('connFail',esc(msg));
     if(IS_KAKAO){
-      h+='<br><br>카카오톡 안에서는 연결이 막힐 수 있습니다.<br>'
-        +'<a class="ext-btn" href="kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)+'">기본 브라우저로 열기</a>';
+      h+='<br><br>'+t('kakaoBlock')+'<br>'
+        +'<a class="ext-btn" href="kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)+'">'+t('openBrowser')+'</a>';
     }else{
-      h+='<br><br><button class="ext-btn" onclick="location.reload()">다시 시도</button>';
+      h+='<br><br><button class="ext-btn" onclick="location.reload()">'+t('retry')+'</button>';
     }
     return h+'</div>';
   }
@@ -362,7 +390,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   (function(){var gi=0;for(var bi=0;bi<BIBLE.books.length;bi++){bookStart.push(gi);for(var c=1;c<=BIBLE.books[bi].c;c++){flat.push({bi:bi,ch:c,gi:gi});gi++;}}})();
 
   // 초기 로드
-  bindControls(); bindDrag();
+  applyStatic(); bindControls(); bindDrag();
   api({action:'names'}).then(function(res){ initNames(res.names||[]); })
     .catch(function(err){ document.getElementById('area').innerHTML=failHtml(err.message); });
 
@@ -377,18 +405,18 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   function saveLast(name){ try{ localStorage.setItem(LAST_KEY,name); }catch(e){} }
   function getLast(){ try{ return localStorage.getItem(LAST_KEY)||''; }catch(e){ return ''; } }
   function errText(m){
-    return ({PIN_REQUIRED:'PIN이 필요합니다',PIN_WRONG:'PIN이 맞지 않습니다',PIN_SETUP:'PIN을 먼저 설정하세요',PIN_EXISTS:'이미 PIN이 설정된 이름입니다'})[m]||m;
+    return (/^PIN_/.test(m)&&I18N[m])?t(m):m;
   }
   // mode: 'enter'(입력) | 'setup'(기존 참여자 최초 설정) | 'new'(새 참여자)
   function pinDialog(mode,name,msg){
     var setup=(mode!=='enter');
-    var title=(mode==='enter'?'PIN 입력':'PIN 정하기')+' · '+name;
+    var title=(mode==='enter'?t('pinEnterT'):t('pinSetT'))+' · '+name;
     var inp=function(id,ph){ return '<input id="'+id+'" class="pin-in" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"'+(ph?' placeholder="'+ph+'"':'')+'>'; };
     var body=(msg?'<p class="pin-err">'+esc(msg)+'</p>':'')
-      +(setup?'<p>숫자 4자리 PIN을 정하세요.</p>'+(mode==='setup'?'<p class="muted">처음 한 번만 정하면, 이 기기에서는 다시 묻지 않습니다.</p>':'')
-             :'<p>숫자 4자리 PIN을 입력하세요.</p>')
-      +inp('pin1','')+(setup?inp('pin2','한 번 더'):'');
-    var pr=modal(title,body,[{label:'확인',value:'ok'},{label:'취소',value:null,ghost:true}]);
+      +(setup?'<p>'+t('pinSetMsg')+'</p>'+(mode==='setup'?'<p class="muted">'+t('pinOnce')+'</p>':'')
+             :'<p>'+t('pinEnterMsg')+'</p>')
+      +inp('pin1','')+(setup?inp('pin2',t('again')):'');
+    var pr=modal(title,body,[{label:t('ok'),value:'ok'},{label:t('cancel'),value:null,ghost:true}]);
     setTimeout(function(){
       var a=document.getElementById('pin1'), b=document.getElementById('pin2');
       [a,b].forEach(function(el){ if(!el)return;
@@ -401,15 +429,15 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
       if(!v)return null;
       var a=(document.getElementById('pin1')||{}).value||'';
       var b=setup?((document.getElementById('pin2')||{}).value||''):a;
-      if(!/^\d{4}$/.test(a))return pinDialog(mode,name,'숫자 4자리를 입력하세요');
-      if(a!==b)return pinDialog(mode,name,'두 번 입력한 PIN이 다릅니다');
+      if(!/^\d{4}$/.test(a))return pinDialog(mode,name,t('need4'));
+      if(a!==b)return pinDialog(mode,name,t('pinMismatch'));
       return a;
     });
   }
   function pinCancelled(name){
     if(name!==curName)return;
-    document.getElementById('area').innerHTML='<div class="status">"'+esc(name)+'" 님의 기록은 PIN을 입력해야 볼 수 있습니다.<br><br>'
-      +'<button class="ext-btn" id="pinRetry">PIN 입력</button></div>';
+    document.getElementById('area').innerHTML='<div class="status">'+t('pinLocked',esc(name))+'<br><br>'
+      +'<button class="ext-btn" id="pinRetry">'+t('pinEnterT')+'</button></div>';
     document.getElementById('pinRetry').addEventListener('click',loadState);
   }
   var stateReady=false;   // 현재 참여자 기록을 서버에서 정상적으로 불러왔는지
@@ -422,7 +450,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     var sel=document.getElementById('nameSel'); sel.innerHTML='';
     var last=getLast();
     curName=(last&&names.indexOf(last)>=0)?last:'';
-    if(!curName){ var o=document.createElement('option');o.value='';o.textContent=names.length?'— 이름 선택 —':'— 이름을 추가하세요 —';sel.appendChild(o); }
+    if(!curName){ var o=document.createElement('option');o.value='';o.setAttribute('data-k',names.length?'chooseName':'addFirst');o.textContent=t(o.getAttribute('data-k'));sel.appendChild(o); }
     names.forEach(function(n){var o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);});
     sel.value=curName;
     if(curName) loadState(); else render();
@@ -449,11 +477,24 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     document.getElementById('resetBtn').addEventListener('click',confirmRestart);
     document.getElementById('shareBtn').addEventListener('click',shareProgress);
     document.getElementById('guideBtn').addEventListener('click',showGuide);
+    document.getElementById('langBtn').addEventListener('click',function(){ setLang(LANG==='en'?'ko':'en'); toast(LANG==='en'?'English':'한국어'); });
   }
 
   function addName(){
     var inp=document.getElementById('nameNew'),name=inp.value.trim();
-    if(!name){toast('이름을 입력하세요');return;}
+    // 휴대폰처럼 입력칸이 숨겨진 화면: 이름 입력 팝업
+    if(!name&&inp.offsetParent===null){
+      modal(t('add'),'<input id="nameModal" class="name-modal" type="text" maxlength="20" placeholder="'+esc(t('newName'))+'">',
+        [{label:t('ok'),value:'ok'},{label:t('cancel'),value:null,ghost:true}]).then(function(v){
+        var nm=((document.getElementById('nameModal')||{}).value||'').trim();
+        if(!v)return; if(!nm){ toast(t('enterName')); return; }
+        inp.value=nm; addName();
+      });
+      setTimeout(function(){ var el=document.getElementById('nameModal'); if(!el)return; el.focus();
+        el.addEventListener('keydown',function(e){ if(e.key==='Enter'){ var b=document.querySelector('#modalBtns button'); if(b)b.click(); } }); },60);
+      return;
+    }
+    if(!name){toast(t('enterName'));return;}
     var sel=document.getElementById('nameSel'),ex=false;
     for(var i=0;i<sel.options.length;i++)if(sel.options[i].value===name)ex=true;
     function selectIt(){
@@ -465,10 +506,10 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     pinDialog('new',name).then(function(pin){
       if(pin===null)return;
       api({action:'setpin',name:name,pin:pin}).then(function(){
-        savePin(name,pin); selectIt(); toast('"'+name+'" 참여자가 추가되었습니다');
+        savePin(name,pin); selectIt(); toast(t('added',name));
       }).catch(function(e){
-        if(e.message==='PIN_EXISTS'){ ex=false; selectIt(); toast('이미 있는 이름입니다. PIN을 입력하세요'); }
-        else toast('추가 실패: '+errText(e.message));
+        if(e.message==='PIN_EXISTS'){ ex=false; selectIt(); toast(t('nameExists')); }
+        else toast(t('addFail',errText(e.message)));
       });
     });
   }
@@ -476,7 +517,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     if(!curName)return;
     var reqName=curName;
     clearView();
-    document.getElementById('area').innerHTML='<div class="status">불러오는 중…</div>';
+    document.getElementById('area').innerHTML='<div class="status">'+t('loading')+'</div>';
     api({action:'state',name:reqName}).then(function(st){
       if(reqName!==curName)return;
       saveLast(reqName); stateReady=true;
@@ -490,19 +531,19 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
       var m=err.message;
       if(m==='PIN_REQUIRED'||m==='PIN_WRONG'){
         savePin(reqName,'');
-        document.getElementById('area').innerHTML='<div class="status">PIN 확인 중…</div>';
-        pinDialog('enter',reqName,m==='PIN_WRONG'?'PIN이 맞지 않습니다':'').then(function(pin){
+        document.getElementById('area').innerHTML='<div class="status">'+t('pinChecking')+'</div>';
+        pinDialog('enter',reqName,m==='PIN_WRONG'?t('PIN_WRONG'):'').then(function(pin){
           if(pin===null)return pinCancelled(reqName);
           savePin(reqName,pin); loadState();
         });
       }else if(m==='PIN_SETUP'){
-        document.getElementById('area').innerHTML='<div class="status">PIN 설정 중…</div>';
+        document.getElementById('area').innerHTML='<div class="status">'+t('pinSetting')+'</div>';
         pinDialog('setup',reqName).then(function(pin){
           if(pin===null)return pinCancelled(reqName);
           api({action:'setpin',name:reqName,pin:pin}).then(function(){
-            savePin(reqName,pin); toast('PIN이 설정되었습니다'); loadState();
+            savePin(reqName,pin); toast(t('pinSaved')); loadState();
           }).catch(function(e){
-            if(e.message==='PIN_EXISTS')loadState(); else toast('PIN 설정 실패: '+errText(e.message));
+            if(e.message==='PIN_EXISTS')loadState(); else toast(t('pinSetFail',errText(e.message)));
           });
         });
       }else{
@@ -513,15 +554,15 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
 
   function render(){
     var area=document.getElementById('area');
-    if(!curName){area.innerHTML='<div class="status">먼저 참여자 이름을 추가하거나 선택하세요.</div>';updateSummary();return;}
+    if(!curName){area.innerHTML='<div class="status" data-i="pickFirst">'+t('pickFirst')+'</div>';updateSummary();return;}
     var starts=BIBLE.segments[curPlan], dayAt={}, html='';
     starts.forEach(function(g,i){dayAt[g]=i+1;});
     for(var bi=0;bi<BIBLE.books.length;bi++){
       var bk=BIBLE.books[bi];
-      html+='<div class="book" id="book-'+bi+'"><div class="book-hdr"><span class="nm" data-bi="'+bi+'" title="'+bk.n+' 1장을 1426 성경에서 열기">'+bk.n+'<span class="en">'+BOOK_EN[bi]+'</span></span><span class="mini"><i></i></span><span class="cnt">0 / '+bk.c+'</span></div><div class="book-body">';
+      html+='<div class="book" id="book-'+bi+'"><div class="book-hdr"><span class="nm" data-bi="'+bi+'" title="'+esc(t('openBookT',bn(bi)))+'">'+(LANG==='en'?BOOK_EN[bi]+'<span class="en">'+bk.n+'</span>':bk.n+'<span class="en">'+BOOK_EN[bi]+'</span>')+'</span><span class="mini"><i></i></span><span class="cnt">0 / '+bk.c+'</span></div><div class="book-body">';
       for(var c=1;c<=bk.c;c++){
         var gi=bookStart[bi]+c-1;
-        if(dayAt[gi])html+='<span class="daymark" data-day="'+dayAt[gi]+'" title="Day '+dayAt[gi]+' · 1426 성경에서 열기"><span class="dl">Day</span><span class="dn">'+dayAt[gi]+'</span></span>';
+        if(dayAt[gi])html+='<span class="daymark" data-day="'+dayAt[gi]+'" title="'+t('openDayT',dayAt[gi])+'"><span class="dl">Day</span><span class="dn">'+dayAt[gi]+'</span></span>';
         html+='<div class="chip'+(checkedSet[gi]?' on':'')+'" data-gi="'+gi+'">'+c+'</div>';
       }
       html+='</div></div>';
@@ -552,7 +593,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     var url=BIBLE_APP+'?v='+BOOK_IDS[bi]+':'+ch+':1';
     var w=window.open(url,'bible1426');
     if(!w)location.href=url;   // 팝업 차단 시 현재 창에서 이동
-    toast((label?label+' · ':'')+BIBLE.books[bi].n+' '+ch+'장을 1426 성경에서 엽니다');
+    toast((label?label+' · ':'')+t('opening',bn(bi),ch));
   }
   function openBookInBible(bi){ if(bi>=0&&bi<BOOK_IDS.length)openInBible(bi,1,''); }
   function openDayInBible(day){
@@ -588,7 +629,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   // 가장 최근 체크한 장으로
   function scrollToLast(notify){
     var gi=scrollTarget();
-    if(gi<0){ if(notify)toast('아직 체크한 장이 없습니다'); return; }
+    if(gi<0){ if(notify)toast(t('noChecks')); return; }
     requestAnimationFrame(function(){
       var chip=document.querySelector('.chip[data-gi="'+gi+'"]'); if(!chip)return;
       scrollToEl(chip,notify); pulse([chip]);
@@ -596,8 +637,8 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   }
   // 회차 시작일 기준 오늘의 Day로
   function goToday(){
-    if(!curName){ toast('참여자를 먼저 선택하세요'); return; }
-    if(!roundStart){ toast('회차 시작일이 없습니다 (첫 체크일이 시작일이 됩니다)'); return; }
+    if(!curName){ toast(t('selectReader')); return; }
+    if(!roundStart){ toast(t('noStart')); return; }
     var starts=BIBLE.segments[curPlan], n=starts.length;
     var d=daysSince(roundStart); d=(d===null?0:d)+1;
     if(d<1)d=1;
@@ -606,7 +647,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     var from=starts[d-1], to=(d<n?starts[d]:flat.length), els=[mk];
     for(var g=from;g<to;g++){ var c=document.querySelector('.chip[data-gi="'+g+'"]'); if(c)els.push(c); }
     scrollToEl(mk,true); pulse(els);
-    toast(over?('플랜 기간('+n+'일)이 지났습니다 · 마지막 Day '+n):('오늘은 Day '+d+' ('+(to-from)+'장)'));
+    toast(over?t('planOver',n):t('todayIs',d,to-from));
   }
 
   // ── 체크: 탭 1회 / 드래그 일괄 ──
@@ -693,28 +734,28 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     var name=curName, plan=curPlan;
     enqueue(function(){ return api({action:'setmany',name:name,indices:list.join(','),done:on,date:date,plan:plan,last:last}); })
       .then(function(res){ if(name===curName&&res&&res.lastDate!==undefined){lastDate=res.lastDate; if(res.roundStart)roundStart=res.roundStart; updateSummary();} })
-      .catch(function(err){ if(/^PIN_/.test(err.message)){ toast(errText(err.message)); loadState(); } else toast('저장 실패: '+err.message+' — 새로고침 후 확인하세요'); });
+      .catch(function(err){ if(/^PIN_/.test(err.message)){ toast(errText(err.message)); loadState(); } else toast(t('saveFail',err.message)); });
     if(on&&before<TOTAL&&Object.keys(checkedSet).length===TOTAL) celebrate(name);
   }
 
   function celebrate(name){
-    modal('🎉 축하합니다. 1독을 완료하셨습니다.','<p>완료일자를 기록하시겠습니까?</p>',
-      [{label:'예',value:true},{label:'아니오',value:false,ghost:true}]).then(function(yes){
+    modal(t('congrats'),'<p>'+t('recordQ')+'</p>',
+      [{label:t('yes'),value:true},{label:t('no'),value:false,ghost:true}]).then(function(yes){
       if(!yes)return;
       var date=todayStr();
       enqueue(function(){ return api({action:'complete',name:name,date:date}); }).then(function(res){
         if(name===curName){ completions=res.completions||completions.concat([date]); updateSummary(); }
-        toast((res.completions||[]).length+'독 완료일('+date+')이 기록되었습니다');
-        return modal('새 회독을 시작할까요?','<p>체크한 1,189장을 모두 해제하고 처음부터 다시 시작합니다.<br><span class="muted">완독 기록은 그대로 남습니다.</span></p>',
-          [{label:'예, 새로 시작',value:true},{label:'아니오',value:false,ghost:true}]).then(function(again){
+        toast(t('recorded',(res.completions||[]).length,date));
+        return modal(t('newRoundQ'),'<p>'+t('newRoundMsg')+'<br><span class="muted">'+t('keepHistory')+'</span></p>',
+          [{label:t('yesNew'),value:true},{label:t('no'),value:false,ghost:true}]).then(function(again){
           if(!again)return;
           return enqueue(function(){ return api({action:'reset',name:name}); }).then(function(){
             if(name!==curName)return;
             checkedSet={}; lastIndex=-1; roundStart=''; render(); window.scrollTo({top:0,behavior:'smooth'});
-            toast('새 회독을 시작합니다');
+            toast(t('newRoundStarted'));
           });
         });
-      }).catch(function(err){ toast('기록 실패: '+err.message); });
+      }).catch(function(err){ toast(t('recordFail',err.message)); });
     });
   }
 
@@ -723,6 +764,36 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   function showGuide(){
     var h=''
     +'<div class="guide">'
+    +(LANG==='en'?(''
+    +'<div class="g-water"><span></span></div>'
+    +'<p class="g-lead"><b>The progress bar is living water filling up.</b><br>'
+    +'With every chapter you read, the blue water rises a little; when all 1,189 chapters are read, it is full. '
+    +'The ripples and sparkle that never stop flowing mean the Word you have read is alive in you, like a spring that never runs dry.'
+    +'</p>'
+    +'<blockquote class="g-verse">“But whosoever drinketh of the water that I shall give him shall never thirst; but the water that I shall give him shall be in him a well of water springing up into everlasting life.”'
+    +'<cite>John 4:14 (KJV)</cite></blockquote>'
+    +'<h4>Checking chapters</h4><ul>'
+    +'<li>Tap a <b>chapter number</b> to check (gold) or uncheck it.</li>'
+    +'<li><b>Drag to check many at once</b>: hold the mouse on PC, or long-press for 0.3 s on a phone, then slide.</li>'
+    +'<li>Checks save automatically and follow the same name on other devices.</li></ul>'
+    +'<h4>Open in 1426 Bible</h4><ul>'
+    +'<li>Tap a <b>book title</b> to open chapter 1 of that book.</li>'
+    +'<li>Tap a <b>Day chip</b> to open the first chapter of that day.</li></ul>'
+    +'<h4>Plans</h4><ul>'
+    +'<li>Choose 30·90·120·180·365 days and the Day sections are re-divided. Your checks are kept.</li>'
+    +'<li>The time under each button is roughly how long it takes to read aloud each day (≈70 hours in total).</li></ul>'
+    +'<h4>Status at the top</h4><ul>'
+    +'<li><b>Last read</b>: tap to jump to <b>today’s Day</b> based on your start date. It turns red after 3+ days off.</li>'
+    +'<li><b>Progress · start date</b>: tap to jump to the chapter you checked most recently.</li>'
+    +'<li><b>Completed</b>: tap to see the start and finish dates of each round.</li></ul>'
+    +'<h4>Finishing and starting over</h4><ul>'
+    +'<li>When all 1,189 chapters are checked, you can record the date and begin a new round.</li>'
+    +'<li><b style="color:var(--sun)">↺</b> next to the plans clears current progress and starts again (history is kept).</li></ul>'
+    +'<h4>Also</h4><ul>'
+    +'<li><b>Reader · PIN</b>: each name is protected by a 4-digit PIN. A device that has entered it won’t ask again.</li>'
+    +'<li><b>↗ Share</b>: creates a message with today’s reading and progress for your group chat.</li>'
+    +'<li><b>⤓ Install</b>: adds the app to your home screen. <b>🌙/☀️</b> switches light/dark mode; <b>EN/KO</b> switches language.</li></ul>'
+    ):(''
     +'<div class="g-water"><span></span></div>'
     +'<p class="g-lead"><b>진행바는 생명수가 차올라 가는 모습입니다.</b><br>'
     +'한 장 한 장 읽을 때마다 푸른 물이 조금씩 차올라, 1,189장을 모두 읽으면 가득 찹니다. '
@@ -750,10 +821,11 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     +'<h4>그 밖에</h4><ul>'
     +'<li><b>참여자·PIN</b>: 이름마다 숫자 4자리 PIN으로 기록을 지킵니다. 한 번 입력한 기기에서는 다시 묻지 않습니다.</li>'
     +'<li><b>↗ 공유</b>: 오늘 읽은 곳과 진도를 소그룹 단톡방에 보낼 문구로 만들어 줍니다.</li>'
-    +'<li><b>⤓ 설치</b>: 홈 화면에 앱으로 설치합니다. <b>🌙/☀️</b>는 화면 밝기 모드를 바꿉니다.</li></ul>'
-    +'<p class="g-copy">제작 및 저작권 © 2026 Youngbae Kim (김영배)<br>All rights reserved.</p>'
+    +'<li><b>⤓ 설치</b>: 홈 화면에 앱으로 설치합니다. <b>🌙/☀️</b>는 화면 밝기 모드, <b>EN/KO</b>는 표시 언어를 바꿉니다.</li></ul>'
+    ))
+    +'<p class="g-copy">'+(LANG==='en'?'Created by Youngbae Kim (김영배) · © 2026':'제작 및 저작권 © 2026 Youngbae Kim (김영배)')+'<br>All rights reserved.</p>'
     +'</div>';
-    modal('1426 성경통독 안내',h,[{label:'닫기',value:null}],'water');
+    modal(t('guideTitle'),h,[{label:t('close'),value:null}],'water');
   }
 
   // ── 진도 공유 (소그룹 단톡방용 문구) ──
@@ -765,17 +837,17 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   function shareText(){
     var total=flat.length, done=Object.keys(checkedSet).length;
     var pct=done===total?100:Math.floor(done/total*100);
-    var lines=['📖 '+curName+' · '+curPlan+'일 플랜 진행중'];
+    var lines=['📖 '+curName+' · '+t('planOngoing',curPlan)];
     var gi=scrollTarget();
-    if(gi<0) lines.push('아직 시작 전입니다');
+    if(gi<0) lines.push(t('notStarted'));
     else{
-      var f=flat[gi], where=BIBLE.books[f.bi].n+' '+f.ch+'장까지 (Day '+dayOf(gi)+')';
+      var f=flat[gi], where=t('upTo',bn(f.bi),f.ch,dayOf(gi));
       var ds=daysSince(lastDate);
-      if(ds===0) lines.push('오늘 읽은 곳: '+where);
-      else lines.push('마지막 읽은 곳: '+where+(ds===1?' · 어제':(ds!=null?' · '+ds+'일 전':'')));
+      if(ds===0) lines.push(t('readToday',where));
+      else lines.push(t('lastRead',where)+(ds===1?t('yesterdaySfx'):(ds!=null?t('daysAgoSfx',ds):'')));
     }
-    lines.push('누적 '+done.toLocaleString()+' / '+total.toLocaleString()+'장 ('+pct+'%)'+(roundStart?' · 시작 '+fmtDate(roundStart):''));
-    lines.push('함께 읽어요 🙏');
+    lines.push(t('total',done.toLocaleString(),total.toLocaleString(),pct)+(roundStart?t('startSfx',fmtDate(roundStart)):''));
+    lines.push(t('together'));
     lines.push(location.origin+location.pathname);
     return lines.join('\n');
   }
@@ -789,8 +861,8 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     });
   }
   function needState(){
-    if(!curName){ toast('참여자를 먼저 선택하세요'); return true; }
-    if(!stateReady){ toast('기록을 불러온 뒤에 이용할 수 있습니다'); loadState(); return true; }
+    if(!curName){ toast(t('selectReader')); return true; }
+    if(!stateReady){ toast(t('loadFirst')); loadState(); return true; }
     return false;
   }
   function shareProgress(){
@@ -802,10 +874,10 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     }
     fallback();
     function fallback(){
-      copyText(txt).then(function(){ toast('진도 문구를 복사했습니다. 단톡방에 붙여 넣으세요'); })
+      copyText(txt).then(function(){ toast(t('copied')); })
         .catch(function(){
           // 복사도 막힌 환경(일부 앱 내 브라우저): 직접 길게 눌러 복사
-          modal('진도 공유','<textarea class="share-ta" readonly>'+esc(txt)+'</textarea><p class="muted">길게 눌러 전체 선택 후 복사하세요.</p>',[{label:'닫기',value:null}]);
+          modal(t('shareT2'),'<textarea class="share-ta" readonly>'+esc(txt)+'</textarea><p class="muted">'+t('longPress')+'</p>',[{label:t('close'),value:null}]);
         });
     }
   }
@@ -813,33 +885,33 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   // ── 새로 시작: 현재 회차 체크·시작일 초기화 (완독 기록은 유지) ──
   function confirmRestart(){
     if(needState())return;
-    modal('새로 시작','<p>현재 읽기 기록을 모두 초기화하며,<br>돌이킬 수 없습니다.</p><p>새 마음 새 뜻으로 다시 시작하시겠습니까?</p>',
-      [{label:'예',value:true},{label:'돌아가기',value:false,ghost:true}]).then(function(yes){
+    modal(t('restartT'),'<p>'+t('restartMsg1')+'</p><p>'+t('restartMsg2')+'</p>',
+      [{label:t('yes'),value:true},{label:t('goBack'),value:false,ghost:true}]).then(function(yes){
       if(!yes)return;
       var name=curName;
       enqueue(function(){ return api({action:'reset',name:name}); }).then(function(){
         if(name!==curName)return;
         checkedSet={}; lastIndex=-1; roundStart=''; render(); window.scrollTo({top:0,behavior:'smooth'});
-        toast('새로 시작합니다. 첫 체크일이 시작일이 됩니다');
-      }).catch(function(err){ toast('초기화 실패: '+err.message); });
+        toast(t('restarted'));
+      }).catch(function(err){ toast(t('resetFail',err.message)); });
     });
   }
 
   function showCompletions(){
     if(needState())return;
     var body;
-    if(!completions.length) body='<p class="muted">아직 완독 기록이 없습니다.</p>';
+    if(!completions.length) body='<p class="muted">'+t('noHistory')+'</p>';
     else{
-      body='<table class="ctable"><thead><tr><th>회독</th><th>시작일</th><th>완독일</th><th>소요</th></tr></thead><tbody>';
+      body='<table class="ctable"><thead><tr><th>'+t('thRound')+'</th><th>'+t('thStart')+'</th><th>'+t('thEnd')+'</th><th>'+t('thDays')+'</th></tr></thead><tbody>';
       completions.forEach(function(r,i){
         var parts=String(r).split('~'), st=parts.length>1?parts[0]:'', en=parts.length>1?parts[1]:parts[0];
         var days='—';
-        if(st&&en){ var a=st.split('-'),b=en.split('-'); var n=Math.round((new Date(+b[0],+b[1]-1,+b[2])-new Date(+a[0],+a[1]-1,+a[2]))/86400000)+1; if(!isNaN(n)&&n>0)days=n+'일'; }
-        body+='<tr><td>'+(i+1)+'독</td><td>'+(st?esc(fmtDate(st)):'—')+'</td><td>'+esc(fmtDate(en))+'</td><td>'+days+'</td></tr>';
+        if(st&&en){ var a=st.split('-'),b=en.split('-'); var n=Math.round((new Date(+b[0],+b[1]-1,+b[2])-new Date(+a[0],+a[1]-1,+a[2]))/86400000)+1; if(!isNaN(n)&&n>0)days=t('nDays',n); }
+        body+='<tr><td>'+t('nRound',i+1)+'</td><td>'+(st?esc(fmtDate(st)):'—')+'</td><td>'+esc(fmtDate(en))+'</td><td>'+days+'</td></tr>';
       });
       body+='</tbody></table>';
     }
-    modal(curName+' 님의 완독 기록',body,[{label:'닫기',value:null}]);
+    modal(t('historyT',curName),body,[{label:t('close'),value:null}]);
   }
 
   function updateSummary(){
@@ -848,15 +920,15 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     if(done===total)pct=100;
     document.getElementById('pctV').textContent=pct+'%';
     document.getElementById('cntV').textContent=done+' / '+total;
-    document.getElementById('roundV').textContent=completions.length+'독';
-    document.getElementById('roundStartV').textContent='시작: '+(roundStart?String(roundStart).slice(0,10).replace(/-/g,'.'):'—');
+    document.getElementById('roundV').textContent=t('roundV',completions.length);
+    document.getElementById('roundStartV').textContent=t('start',roundStart?String(roundStart).slice(0,10).replace(/-/g,'.'):'—');
     document.getElementById('fill').style.width=(total?done/total*100:0)+'%';
     var ds=daysSince(lastDate),el=document.getElementById('lastV'),box=document.getElementById('statLast');
     box.classList.remove('alert','fresh');
     if(ds===null)el.textContent='—';
-    else if(ds<=0){el.textContent='오늘';box.classList.add('fresh');}
-    else if(ds===1){el.textContent='어제';box.classList.add('fresh');}
-    else{el.textContent=ds+'일 전';if(ds>=3)box.classList.add('alert');}
+    else if(ds<=0){el.textContent=t('today');box.classList.add('fresh');}
+    else if(ds===1){el.textContent=t('yesterday');box.classList.add('fresh');}
+    else{el.textContent=t('daysAgo',ds);if(ds>=3)box.classList.add('alert');}
   }
 
   // ── 앱 설치(PWA) ──
@@ -866,22 +938,22 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     var ua=navigator.userAgent, isIOS=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&'ontouchend' in document);
     if(standalone)return;                               // 이미 앱으로 실행 중이면 버튼 숨김
     window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferred=e; btn.hidden=false; });
-    window.addEventListener('appinstalled',function(){ btn.hidden=true; toast('홈 화면에 설치되었습니다'); });
+    window.addEventListener('appinstalled',function(){ btn.hidden=true; toast(t('installed')); });
     if(isIOS||IS_KAKAO)btn.hidden=false;               // iOS·카카오톡은 안내창으로
     btn.addEventListener('click',function(){
       if(deferred){ deferred.prompt(); deferred.userChoice.finally(function(){ deferred=null; }); return; }
       if(IS_KAKAO){
-        modal('앱으로 설치','<p>카카오톡 안에서는 설치할 수 없습니다.</p><p>기본 브라우저로 연 뒤 [설치]를 눌러 주세요.</p>',
-          [{label:'브라우저로 열기',value:true},{label:'닫기',value:false,ghost:true}]).then(function(v){
+        modal(t('installTitle'),t('kakaoInstall'),
+          [{label:t('openInBrowser'),value:true},{label:t('close'),value:false,ghost:true}]).then(function(v){
           if(v)location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);
         });
         return;
       }
       if(isIOS){
-        modal('홈 화면에 추가','<p>사파리 하단의 <b>공유 버튼(□↑)</b>을 누른 뒤</p><p><b>[홈 화면에 추가]</b>를 선택하세요.</p>',[{label:'확인',value:null}]);
+        modal(t('iosTitle'),t('iosMsg'),[{label:t('ok'),value:null}]);
         return;
       }
-      modal('앱으로 설치','<p>브라우저 메뉴(⋮)에서<br><b>[앱 설치]</b> 또는 <b>[홈 화면에 추가]</b>를 선택하세요.</p>',[{label:'확인',value:null}]);
+      modal(t('installTitle'),t('otherMsg'),[{label:t('ok'),value:null}]);
     });
   })();
   if('serviceWorker' in navigator && location.protocol==='https:'){
