@@ -154,7 +154,7 @@
   .stat .v{white-space:nowrap;} .tab .sm{white-space:nowrap;}
   @media (max-width:480px){ .stat{padding:8px 5px;} .stat .v{font-size:15.5px;} label.lbl{min-width:40px;} }
   @media (max-width:400px){ .stat .v{font-size:14px;letter-spacing:-.3px;} .stat .k{font-size:10px;}
-    select{padding:7px 6px;} .name-row button{padding:7px 10px;} label.lbl{display:none;}
+    select{padding:7px 6px;} .name-row button{padding:7px 8px;} .name-row .theme-btn{padding:6px 6px;} .name-row select{flex-grow:1.35;} .name-row input.name-new{flex-grow:.65;} label.lbl{display:none;}
     .summary{gap:5px;} .stat{padding:8px 3px;min-width:0;}
     .ctrl-row{gap:6px;} .tab .sm{font-size:9px;letter-spacing:-.3px;} }
   .ctrl-row.plan-row{flex-wrap:nowrap;}
@@ -172,6 +172,26 @@
   .pin-in::placeholder{font-size:13px;letter-spacing:0;color:var(--muted);}
   .pin-err{color:var(--sun);font-weight:700;}
   .share-ta{width:100%;height:150px;font:inherit;font-size:13px;line-height:1.5;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);resize:none;}
+  button.guide-btn{flex:0 0 auto;}
+  .book-hdr .nm{cursor:pointer;}
+  .book-hdr .nm:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line);}
+  .guide{text-align:left;font-size:13px;line-height:1.6;}
+  .guide h4{font-size:13.5px;margin:12px 0 4px;color:var(--ink);font-family:'Noto Serif KR',serif;}
+  .guide ul{margin:0;padding-left:18px;} .guide li{margin:2px 0;word-break:keep-all;}
+  .guide .g-lead{word-break:keep-all;margin:8px 0 2px;}
+  .guide .g-water{height:12px;border-radius:7px;background:var(--line);overflow:hidden;margin:2px 0 4px;}
+  .guide .g-water>span{display:block;height:100%;width:72%;border-radius:7px;
+       background:linear-gradient(90deg,#0a4a7f,#1679c2,#38b6e0,#8fe3f5,#38b6e0,#1679c2,#0a4a7f);background-size:200% 100%;animation:sea 5s linear infinite;}
+  .guide .g-copy{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);text-align:center;font-size:11.5px;color:var(--muted);}
+  /* 안내 팝업: 생명수가 흐르는 테두리 */
+  .modal.water{border:5px solid transparent;
+       background:linear-gradient(var(--card),var(--card)) padding-box,
+         linear-gradient(90deg,#0a4a7f,#1679c2,#38b6e0,#8fe3f5,#38b6e0,#1679c2,#0a4a7f) border-box;
+       background-size:100% 100%,300% 100%;animation:waterFrame 6s linear infinite,waterGlow 3.2s ease-in-out infinite;}
+  @keyframes waterFrame{from{background-position:0 0,0% 0}to{background-position:0 0,300% 0}}
+  @keyframes waterGlow{0%,100%{box-shadow:0 10px 30px rgba(0,0,0,.3),0 0 10px rgba(56,182,224,.35)}
+       50%{box-shadow:0 10px 30px rgba(0,0,0,.3),0 0 24px rgba(143,227,245,.65)}}
+  @media (prefers-reduced-motion:reduce){.modal.water{animation:none;}}
   .status{text-align:center;font-size:12.5px;color:var(--muted);padding:26px;}
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(80px);
        background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:all .25s;z-index:60;}
@@ -195,6 +215,7 @@
       <select id="nameSel"></select>
       <input type="text" class="name-new" id="nameNew" placeholder="새 이름" maxlength="20">
       <button id="addNameBtn" class="ghost">추가</button>
+      <button id="guideBtn" class="ghost guide-btn" title="앱 사용 안내">안내</button>
       <button id="themeBtn" class="theme-btn" title="라이트/다크 모드 전환" aria-label="라이트/다크 모드 전환">🌙</button>
     </div>
     <div class="ctrl-row plan-row">
@@ -317,9 +338,10 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 
   // ── 모달(팝업) ──
-  function modal(title,bodyHtml,buttons){
+  function modal(title,bodyHtml,buttons,cls){
     return new Promise(function(resolve){
       var bg=document.getElementById('modalBg');
+      var box=bg.querySelector('.modal'); box.className='modal'+(cls?' '+cls:'');
       document.getElementById('modalTitle').textContent=title;
       document.getElementById('modalBody').innerHTML=bodyHtml||'';
       var btns=document.getElementById('modalBtns'); btns.innerHTML='';
@@ -422,6 +444,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     document.getElementById('statRound').addEventListener('click',showCompletions);
     document.getElementById('resetBtn').addEventListener('click',confirmRestart);
     document.getElementById('shareBtn').addEventListener('click',shareProgress);
+    document.getElementById('guideBtn').addEventListener('click',showGuide);
   }
 
   function addName(){
@@ -491,7 +514,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     starts.forEach(function(g,i){dayAt[g]=i+1;});
     for(var bi=0;bi<BIBLE.books.length;bi++){
       var bk=BIBLE.books[bi];
-      html+='<div class="book" id="book-'+bi+'"><div class="book-hdr"><span class="nm">'+bk.n+'</span><span class="mini"><i></i></span><span class="cnt">0 / '+bk.c+'</span></div><div class="book-body">';
+      html+='<div class="book" id="book-'+bi+'"><div class="book-hdr"><span class="nm" data-bi="'+bi+'" title="'+bk.n+' 1장을 1426 성경에서 열기">'+bk.n+'</span><span class="mini"><i></i></span><span class="cnt">0 / '+bk.c+'</span></div><div class="book-body">';
       for(var c=1;c<=bk.c;c++){
         var gi=bookStart[bi]+c-1;
         if(dayAt[gi])html+='<span class="daymark" data-day="'+dayAt[gi]+'" title="Day '+dayAt[gi]+' · 1426 성경에서 열기"><span class="dl">Day</span><span class="dn">'+dayAt[gi]+'</span></span>';
@@ -520,13 +543,18 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   // ── Day 칩 → 1426 성경에서 그날 첫 장 열기 (?v=책:장:1, 첫 창만 이동) ──
   var BIBLE_APP='https://youngbaekim.github.io/bible/';
   var BOOK_IDS=["genesis","exodus","leviticus","numbers","deuteronomy","joshua","judges","ruth","1samuel","2samuel","1kings","2kings","1chronicles","2chronicles","ezra","nehemiah","esther","job","psalms","proverbs","ecclesiastes","songofsolomon","isaiah","jeremiah","lamentations","ezekiel","daniel","hosea","joel","amos","obadiah","jonah","micah","nahum","habakkuk","zephaniah","haggai","zechariah","malachi","matthew","mark","luke","john","acts","romans","1corinthians","2corinthians","galatians","ephesians","philippians","colossians","1thessalonians","2thessalonians","1timothy","2timothy","titus","philemon","hebrews","james","1peter","2peter","1john","2john","3john","jude","revelation"];
-  function openDayInBible(day){
-    var g=BIBLE.segments[curPlan][day-1]; if(g==null)return;
-    var f=flat[g], url=BIBLE_APP+'?v='+BOOK_IDS[f.bi]+':'+f.ch+':1';
+  function openInBible(bi,ch,label){
+    var url=BIBLE_APP+'?v='+BOOK_IDS[bi]+':'+ch+':1';
     var w=window.open(url,'bible1426');
     if(!w)location.href=url;   // 팝업 차단 시 현재 창에서 이동
-    toast('Day '+day+' · '+BIBLE.books[f.bi].n+' '+f.ch+'장을 1426 성경에서 엽니다');
+    toast((label?label+' · ':'')+BIBLE.books[bi].n+' '+ch+'장을 1426 성경에서 엽니다');
   }
+  function openBookInBible(bi){ if(bi>=0&&bi<BOOK_IDS.length)openInBible(bi,1,''); }
+  function openDayInBible(day){
+    var g=BIBLE.segments[curPlan][day-1]; if(g==null)return;
+    var f=flat[g]; openInBible(f.bi,f.ch,'Day '+day);
+  }
+
 
   // ── 스크롤 + 강조 ──
   function pulse(els){
@@ -644,6 +672,8 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     area.addEventListener('touchcancel',function(e){ if(t){clearTimeout(t.timer); if(t.active)endDrag(); t=null;} });
     area.addEventListener('contextmenu',function(e){ if(e.target.closest('.chip'))e.preventDefault(); });
     area.addEventListener('click',function(e){
+      var nm=e.target.closest&&e.target.closest('.book-hdr .nm');
+      if(nm){ openBookInBible(parseInt(nm.getAttribute('data-bi'),10)); return; }
       var dm=e.target.closest&&e.target.closest('.daymark'); if(!dm)return;
       openDayInBible(parseInt(dm.getAttribute('data-day'),10));
     });
@@ -684,6 +714,41 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   }
 
   function fmtDate(d){ return String(d||'').slice(0,10).replace(/-/g,'.'); }
+  // ── 사용 안내 ──
+  function showGuide(){
+    var h=''
+    +'<div class="guide">'
+    +'<div class="g-water"><span></span></div>'
+    +'<p class="g-lead"><b>진행바는 생명수가 차올라 가는 모습입니다.</b><br>'
+    +'한 장 한 장 읽을 때마다 푸른 물이 조금씩 차올라, 1,189장을 모두 읽으면 가득 찹니다. '
+    +'쉬지 않고 흐르는 물결과 반짝임은, 읽은 말씀이 우리 안에서 마르지 않는 샘물처럼 살아 움직임을 뜻합니다.'
+    +' <span class="muted">(요한복음 4:14 참고)</span></p>'
+    +'<h4>읽기 체크</h4><ul>'
+    +'<li><b>장 번호</b>를 누르면 체크(금색)·해제됩니다.</li>'
+    +'<li>여러 장은 <b>끌어서 한 번에</b>: PC는 누른 채로, 휴대폰은 0.3초 길게 누른 뒤 밀어 줍니다.</li>'
+    +'<li>체크는 자동 저장되며, 같은 이름이면 다른 기기에서도 이어집니다.</li></ul>'
+    +'<h4>1426 성경으로 바로가기</h4><ul>'
+    +'<li><b>책 이름</b>을 누르면 그 책 1장이 열립니다.</li>'
+    +'<li><b>Day 칩</b>을 누르면 그날 읽을 첫 장이 열립니다.</li></ul>'
+    +'<h4>플랜</h4><ul>'
+    +'<li>30·90·120·180·365일 중 선택하면 Day 구간이 다시 나뉩니다. 체크 기록은 그대로 유지됩니다.</li>'
+    +'<li>버튼 아래 시간은 하루 소리 내어 읽는 데 걸리는 대략의 시간입니다(전체 약 70시간 기준).</li></ul>'
+    +'<h4>상단 현황</h4><ul>'
+    +'<li><b>마지막 읽기</b>: 누르면 시작일 기준 <b>오늘의 Day</b>로 이동합니다. 3일 이상 쉬면 붉게 표시됩니다.</li>'
+    +'<li><b>진행률·시작일</b>: 누르면 가장 최근에 체크한 장으로 이동합니다.</li>'
+    +'<li><b>현재 N독</b>: 누르면 회독별 시작일·완독일 기록을 볼 수 있습니다.</li></ul>'
+    +'<h4>완독과 새로 시작</h4><ul>'
+    +'<li>1,189장을 모두 체크하면 완독일을 기록하고 새 회독을 시작할 수 있습니다.</li>'
+    +'<li>플랜 옆 <b style="color:var(--sun)">↺</b>는 현재 읽기 기록을 지우고 처음부터 다시 시작합니다(완독 기록은 유지).</li></ul>'
+    +'<h4>그 밖에</h4><ul>'
+    +'<li><b>참여자·PIN</b>: 이름마다 숫자 4자리 PIN으로 기록을 지킵니다. 한 번 입력한 기기에서는 다시 묻지 않습니다.</li>'
+    +'<li><b>↗ 공유</b>: 오늘 읽은 곳과 진도를 소그룹 단톡방에 보낼 문구로 만들어 줍니다.</li>'
+    +'<li><b>⤓ 설치</b>: 홈 화면에 앱으로 설치합니다. <b>🌙/☀️</b>는 화면 밝기 모드를 바꿉니다.</li></ul>'
+    +'<p class="g-copy">제작 및 저작권 © 2026 Youngbae Kim (김영배)<br>All rights reserved.</p>'
+    +'</div>';
+    modal('1426 성경통독 안내',h,[{label:'닫기',value:null}],'water');
+  }
+
   // ── 진도 공유 (소그룹 단톡방용 문구) ──
   function dayOf(gi){
     var st=BIBLE.segments[curPlan], d=0;
