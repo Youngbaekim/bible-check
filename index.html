@@ -105,7 +105,8 @@
   /* Day 표시: 작고 차분한 2줄 칩 (Day / 번호) */
   .daymark{--dm-bg:#c4bcac;--dm-fg:#3f3a32;min-width:24px;height:28px;padding:0 3px;border-radius:5px;background:var(--dm-bg);color:var(--dm-fg);
        display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;
-       white-space:nowrap;user-select:none;-webkit-user-select:none;}
+       white-space:nowrap;user-select:none;-webkit-user-select:none;cursor:pointer;}
+  .daymark:active{transform:scale(.94);}
   .daymark .dl{font-size:7.5px;font-weight:600;letter-spacing:.2px;opacity:.8;}
   .daymark .dn{font-size:10.5px;font-weight:700;margin-top:1px;font-variant-numeric:tabular-nums;}
   :root[data-theme="dark"] .daymark{--dm-bg:#8c8579;--dm-fg:#1b1a18;}
@@ -467,7 +468,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
       html+='<div class="book" id="book-'+bi+'"><div class="book-hdr"><span class="nm">'+bk.n+'</span><span class="mini"><i></i></span><span class="cnt">0 / '+bk.c+'</span></div><div class="book-body">';
       for(var c=1;c<=bk.c;c++){
         var gi=bookStart[bi]+c-1;
-        if(dayAt[gi])html+='<span class="daymark" data-day="'+dayAt[gi]+'" title="Day '+dayAt[gi]+'"><span class="dl">Day</span><span class="dn">'+dayAt[gi]+'</span></span>';
+        if(dayAt[gi])html+='<span class="daymark" data-day="'+dayAt[gi]+'" title="Day '+dayAt[gi]+' · 1426 성경에서 열기"><span class="dl">Day</span><span class="dn">'+dayAt[gi]+'</span></span>';
         html+='<div class="chip'+(checkedSet[gi]?' on':'')+'" data-gi="'+gi+'">'+c+'</div>';
       }
       html+='</div></div>';
@@ -489,6 +490,17 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   // 책 제목줄이 상단 고정영역 바로 아래에 붙도록
   function syncSticky(){ var st=document.querySelector('.sticky'); if(st)document.documentElement.style.setProperty('--stickyH',st.offsetHeight+'px'); }
   window.addEventListener('resize',syncSticky);
+
+  // ── Day 칩 → 1426 성경에서 그날 첫 장 열기 (?v=책:장:1, 첫 창만 이동) ──
+  var BIBLE_APP='https://youngbaekim.github.io/bible/';
+  var BOOK_IDS=["genesis","exodus","leviticus","numbers","deuteronomy","joshua","judges","ruth","1samuel","2samuel","1kings","2kings","1chronicles","2chronicles","ezra","nehemiah","esther","job","psalms","proverbs","ecclesiastes","songofsolomon","isaiah","jeremiah","lamentations","ezekiel","daniel","hosea","joel","amos","obadiah","jonah","micah","nahum","habakkuk","zephaniah","haggai","zechariah","malachi","matthew","mark","luke","john","acts","romans","1corinthians","2corinthians","galatians","ephesians","philippians","colossians","1thessalonians","2thessalonians","1timothy","2timothy","titus","philemon","hebrews","james","1peter","2peter","1john","2john","3john","jude","revelation"];
+  function openDayInBible(day){
+    var g=BIBLE.segments[curPlan][day-1]; if(g==null)return;
+    var f=flat[g], url=BIBLE_APP+'?v='+BOOK_IDS[f.bi]+':'+f.ch+':1';
+    var w=window.open(url,'bible1426');
+    if(!w)location.href=url;   // 팝업 차단 시 현재 창에서 이동
+    toast('Day '+day+' · '+BIBLE.books[f.bi].n+' '+f.ch+'장을 1426 성경에서 엽니다');
+  }
 
   // ── 스크롤 + 강조 ──
   function pulse(els){
@@ -605,6 +617,10 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     area.addEventListener('touchend',touchEnd,{passive:false});
     area.addEventListener('touchcancel',function(e){ if(t){clearTimeout(t.timer); if(t.active)endDrag(); t=null;} });
     area.addEventListener('contextmenu',function(e){ if(e.target.closest('.chip'))e.preventDefault(); });
+    area.addEventListener('click',function(e){
+      var dm=e.target.closest&&e.target.closest('.daymark'); if(!dm)return;
+      openDayInBible(parseInt(dm.getAttribute('data-day'),10));
+    });
   }
 
   // ── 저장 + 완독 판정 ──
