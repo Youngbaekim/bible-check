@@ -22,6 +22,14 @@ if (-not $Message) {
 }
 Write-Host "Commit message: $Message" -ForegroundColor Cyan
 
+# bump service worker version -> installed apps pick up the new version
+$swPath = Join-Path $PSScriptRoot "sw.js"
+$ver = Get-Date -Format "yyyyMMdd-HHmmss"
+$sw = [IO.File]::ReadAllText($swPath)
+$sw = $sw -replace "const VERSION = '[^']*'", "const VERSION = '$ver'"
+[IO.File]::WriteAllText($swPath, $sw, (New-Object System.Text.UTF8Encoding($false)))
+Write-Host "sw.js VERSION = $ver" -ForegroundColor Cyan
+
 git add -A
 git commit -m $Message
 git push

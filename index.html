@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>1426 성경통독</title>
+<meta name="theme-color" content="#2c1f0e">
+<meta name="description" content="성경 1독 장별 체크 · 소그룹 진도 나눔">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/check-192.png">
+<link rel="apple-touch-icon" href="icons/check-maskable-192.png">
+<link rel="apple-touch-icon" sizes="512x512" href="icons/check-maskable-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="성경통독">
 <style>
   :root{
     --ink:#2c1f0e; --gold:#b8955a; --gold-soft:#c9ab6d;
@@ -44,6 +53,8 @@
   .hdr-right{display:flex;align-items:center;gap:10px;margin-left:auto;}
   button.share-btn{font-size:12.5px;padding:5px 12px;border-radius:14px;background:transparent;color:inherit;border:1px solid currentColor;opacity:.9;}
   button.share-btn::before{content:'↗ ';}
+  button.install-btn::before{content:'⤓ ';}
+  button.install-btn[hidden]{display:none;}
   @media (max-width:480px){ header .sub{display:none;} }
 
   .sticky{position:sticky;top:0;z-index:20;background:var(--bg);padding-top:12px;}
@@ -173,6 +184,7 @@
 <header><div class="wrap">
   <h1>📖 1426 성경통독</h1>
   <span class="hdr-right"><span class="sub">창세기 1장 → 요한계시록 22장 · 전 1,189장</span>
+  <button id="installBtn" class="share-btn install-btn" title="홈 화면에 앱으로 설치" hidden>설치</button>
   <button id="shareBtn" class="share-btn" title="오늘 진도를 소그룹에 공유">공유</button></span>
 </div></header>
 
@@ -773,6 +785,35 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     else if(ds<=0){el.textContent='오늘';box.classList.add('fresh');}
     else if(ds===1){el.textContent='어제';box.classList.add('fresh');}
     else{el.textContent=ds+'일 전';if(ds>=3)box.classList.add('alert');}
+  }
+
+  // ── 앱 설치(PWA) ──
+  (function(){
+    var btn=document.getElementById('installBtn'), deferred=null;
+    var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+    var ua=navigator.userAgent, isIOS=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&'ontouchend' in document);
+    if(standalone)return;                               // 이미 앱으로 실행 중이면 버튼 숨김
+    window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferred=e; btn.hidden=false; });
+    window.addEventListener('appinstalled',function(){ btn.hidden=true; toast('홈 화면에 설치되었습니다'); });
+    if(isIOS||IS_KAKAO)btn.hidden=false;               // iOS·카카오톡은 안내창으로
+    btn.addEventListener('click',function(){
+      if(deferred){ deferred.prompt(); deferred.userChoice.finally(function(){ deferred=null; }); return; }
+      if(IS_KAKAO){
+        modal('앱으로 설치','<p>카카오톡 안에서는 설치할 수 없습니다.</p><p>기본 브라우저로 연 뒤 [설치]를 눌러 주세요.</p>',
+          [{label:'브라우저로 열기',value:true},{label:'닫기',value:false,ghost:true}]).then(function(v){
+          if(v)location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);
+        });
+        return;
+      }
+      if(isIOS){
+        modal('홈 화면에 추가','<p>사파리 하단의 <b>공유 버튼(□↑)</b>을 누른 뒤</p><p><b>[홈 화면에 추가]</b>를 선택하세요.</p>',[{label:'확인',value:null}]);
+        return;
+      }
+      modal('앱으로 설치','<p>브라우저 메뉴(⋮)에서<br><b>[앱 설치]</b> 또는 <b>[홈 화면에 추가]</b>를 선택하세요.</p>',[{label:'확인',value:null}]);
+    });
+  })();
+  if('serviceWorker' in navigator && location.protocol==='https:'){
+    window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   }
 </script>
 </body>
