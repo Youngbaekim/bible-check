@@ -174,6 +174,7 @@
   .share-ta{width:100%;height:150px;font:inherit;font-size:13px;line-height:1.5;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);resize:none;}
   button.guide-btn{flex:0 0 auto;}
   .book-hdr .nm{cursor:pointer;}
+  .book-hdr .nm .en{margin-left:6px;font-family:'Noto Sans KR',-apple-system,'Segoe UI',sans-serif;font-size:11.5px;font-weight:500;color:var(--muted);letter-spacing:.1px;}
   .book-hdr .nm:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line);}
   .guide{text-align:left;font-size:13px;line-height:1.6;}
   .guide h4{font-size:13.5px;margin:12px 0 4px;color:var(--ink);font-family:'Noto Serif KR',serif;}
@@ -182,6 +183,9 @@
   .guide .g-water{height:12px;border-radius:7px;background:var(--line);overflow:hidden;margin:2px 0 4px;}
   .guide .g-water>span{display:block;height:100%;width:72%;border-radius:7px;
        background:linear-gradient(90deg,#0a4a7f,#1679c2,#38b6e0,#8fe3f5,#38b6e0,#1679c2,#0a4a7f);background-size:200% 100%;animation:sea 5s linear infinite;}
+  .guide .g-verse{margin:8px 0 2px;padding:8px 12px;border-left:3px solid #38b6e0;border-radius:0 8px 8px 0;
+       background:var(--row-alt);font-family:'Noto Serif KR',serif;font-size:13px;line-height:1.65;word-break:keep-all;color:var(--ink);}
+  .guide .g-verse cite{display:block;margin-top:4px;text-align:right;font-style:normal;font-family:inherit;font-size:11.5px;color:var(--muted);}
   .guide .g-copy{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);text-align:center;font-size:11.5px;color:var(--muted);}
   /* 안내 팝업: 생명수가 흐르는 테두리 */
   .modal.water{border:5px solid transparent;
@@ -514,7 +518,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     starts.forEach(function(g,i){dayAt[g]=i+1;});
     for(var bi=0;bi<BIBLE.books.length;bi++){
       var bk=BIBLE.books[bi];
-      html+='<div class="book" id="book-'+bi+'"><div class="book-hdr"><span class="nm" data-bi="'+bi+'" title="'+bk.n+' 1장을 1426 성경에서 열기">'+bk.n+'</span><span class="mini"><i></i></span><span class="cnt">0 / '+bk.c+'</span></div><div class="book-body">';
+      html+='<div class="book" id="book-'+bi+'"><div class="book-hdr"><span class="nm" data-bi="'+bi+'" title="'+bk.n+' 1장을 1426 성경에서 열기">'+bk.n+'<span class="en">'+BOOK_EN[bi]+'</span></span><span class="mini"><i></i></span><span class="cnt">0 / '+bk.c+'</span></div><div class="book-body">';
       for(var c=1;c<=bk.c;c++){
         var gi=bookStart[bi]+c-1;
         if(dayAt[gi])html+='<span class="daymark" data-day="'+dayAt[gi]+'" title="Day '+dayAt[gi]+' · 1426 성경에서 열기"><span class="dl">Day</span><span class="dn">'+dayAt[gi]+'</span></span>';
@@ -542,6 +546,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
 
   // ── Day 칩 → 1426 성경에서 그날 첫 장 열기 (?v=책:장:1, 첫 창만 이동) ──
   var BIBLE_APP='https://youngbaekim.github.io/bible/';
+  var BOOK_EN=["Genesis", "Exodus", "Leviticus", "Numbers", "Deuteronomy", "Joshua", "Judges", "Ruth", "1 Samuel", "2 Samuel", "1 Kings", "2 Kings", "1 Chronicles", "2 Chronicles", "Ezra", "Nehemiah", "Esther", "Job", "Psalms", "Proverbs", "Ecclesiastes", "Song of Solomon", "Isaiah", "Jeremiah", "Lamentations", "Ezekiel", "Daniel", "Hosea", "Joel", "Amos", "Obadiah", "Jonah", "Micah", "Nahum", "Habakkuk", "Zephaniah", "Haggai", "Zechariah", "Malachi", "Matthew", "Mark", "Luke", "John", "Acts", "Romans", "1 Corinthians", "2 Corinthians", "Galatians", "Ephesians", "Philippians", "Colossians", "1 Thessalonians", "2 Thessalonians", "1 Timothy", "2 Timothy", "Titus", "Philemon", "Hebrews", "James", "1 Peter", "2 Peter", "1 John", "2 John", "3 John", "Jude", "Revelation"];   // 책 제목 영문 표기
   var BOOK_IDS=["genesis","exodus","leviticus","numbers","deuteronomy","joshua","judges","ruth","1samuel","2samuel","1kings","2kings","1chronicles","2chronicles","ezra","nehemiah","esther","job","psalms","proverbs","ecclesiastes","songofsolomon","isaiah","jeremiah","lamentations","ezekiel","daniel","hosea","joel","amos","obadiah","jonah","micah","nahum","habakkuk","zephaniah","haggai","zechariah","malachi","matthew","mark","luke","john","acts","romans","1corinthians","2corinthians","galatians","ephesians","philippians","colossians","1thessalonians","2thessalonians","1timothy","2timothy","titus","philemon","hebrews","james","1peter","2peter","1john","2john","3john","jude","revelation"];
   function openInBible(bi,ch,label){
     var url=BIBLE_APP+'?v='+BOOK_IDS[bi]+':'+ch+':1';
@@ -722,7 +727,9 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     +'<p class="g-lead"><b>진행바는 생명수가 차올라 가는 모습입니다.</b><br>'
     +'한 장 한 장 읽을 때마다 푸른 물이 조금씩 차올라, 1,189장을 모두 읽으면 가득 찹니다. '
     +'쉬지 않고 흐르는 물결과 반짝임은, 읽은 말씀이 우리 안에서 마르지 않는 샘물처럼 살아 움직임을 뜻합니다.'
-    +' <span class="muted">(요한복음 4:14 참고)</span></p>'
+    +'</p>'
+    +'<blockquote class="g-verse">“내가 주는 물을 마시는 자는 영원히 목마르지 아니하리니 내가 주는 물은 그 속에서 영생하도록 솟아나는 샘물이 되리라”'
+    +'<cite>요한복음 4:14 (개역개정)</cite></blockquote>'
     +'<h4>읽기 체크</h4><ul>'
     +'<li><b>장 번호</b>를 누르면 체크(금색)·해제됩니다.</li>'
     +'<li>여러 장은 <b>끌어서 한 번에</b>: PC는 누른 채로, 휴대폰은 0.3초 길게 누른 뒤 밀어 줍니다.</li>'
