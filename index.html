@@ -374,7 +374,9 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
       +'<button class="ext-btn" id="pinRetry">PIN 입력</button></div>';
     document.getElementById('pinRetry').addEventListener('click',loadState);
   }
+  var stateReady=false;   // 현재 참여자 기록을 서버에서 정상적으로 불러왔는지
   function clearView(){
+    stateReady=false;
     checkedSet={}; lastDate=''; lastIndex=-1; completions=[]; roundStart=''; updateSummary();
   }
 
@@ -438,7 +440,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     document.getElementById('area').innerHTML='<div class="status">불러오는 중…</div>';
     api({action:'state',name:reqName}).then(function(st){
       if(reqName!==curName)return;
-      saveLast(reqName);
+      saveLast(reqName); stateReady=true;
       checkedSet={}; (st.checked||[]).forEach(function(gi){checkedSet[gi]=true;});
       lastDate=st.lastDate||''; lastIndex=(st.lastIndex==null?-1:+st.lastIndex); completions=st.completions||[]; roundStart=st.roundStart||'';
       if(st.plan==='100')st.plan='120';
@@ -689,7 +691,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
       else lines.push('마지막 읽은 곳: '+where+(ds===1?' · 어제':(ds!=null?' · '+ds+'일 전':'')));
     }
     lines.push('누적 '+done.toLocaleString()+' / '+total.toLocaleString()+'장 ('+pct+'%)'+(roundStart?' · 시작 '+fmtDate(roundStart):''));
-    lines.push('현재 '+completions.length+'독 · 함께 읽어요 🙏');
+    lines.push('함께 읽어요 🙏');
     lines.push(location.origin+location.pathname);
     return lines.join('\n');
   }
@@ -702,8 +704,13 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
       ta.remove(); ok?res():rej(new Error('copy'));
     });
   }
+  function needState(){
+    if(!curName){ toast('참여자를 먼저 선택하세요'); return true; }
+    if(!stateReady){ toast('기록을 불러온 뒤에 이용할 수 있습니다'); loadState(); return true; }
+    return false;
+  }
   function shareProgress(){
-    if(!curName){ toast('참여자를 먼저 선택하세요'); return; }
+    if(needState())return;
     var txt=shareText();
     if(navigator.share){
       navigator.share({text:txt}).catch(function(e){ if(!e||e.name!=='AbortError')fallback(); });
@@ -721,7 +728,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
 
   // ── 새로 시작: 현재 회차 체크·시작일 초기화 (완독 기록은 유지) ──
   function confirmRestart(){
-    if(!curName){ toast('참여자를 먼저 선택하세요'); return; }
+    if(needState())return;
     modal('새로 시작','<p>현재 읽기 기록을 모두 초기화하며,<br>돌이킬 수 없습니다.</p><p>새 마음 새 뜻으로 다시 시작하시겠습니까?</p>',
       [{label:'예',value:true},{label:'돌아가기',value:false,ghost:true}]).then(function(yes){
       if(!yes)return;
@@ -735,7 +742,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   }
 
   function showCompletions(){
-    if(!curName){ toast('참여자를 먼저 선택하세요'); return; }
+    if(needState())return;
     var body;
     if(!completions.length) body='<p class="muted">아직 완독 기록이 없습니다.</p>';
     else{
