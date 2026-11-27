@@ -219,6 +219,30 @@
   button.st-tile.full>i{display:none;}
   button.st-tile.part{color:var(--ink);}
   button.st-tile>span{position:relative;letter-spacing:-.3px;white-space:nowrap;}
+  .name-row .name-pick{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;
+       font:inherit;font-size:14px;font-weight:500;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);}
+  .name-pick>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .name-pick .caret{color:var(--muted);font-size:11px;}
+  button.new-btn{flex:0 0 auto;white-space:nowrap;}
+  @media (max-width:480px){ .name-row label.lbl{display:none;} }
+  @media (max-width:360px){ button.new-btn{font-size:0;padding:6px 10px;} button.new-btn::before{content:"＋";font-size:17px;font-weight:700;} }
+  .pick-cnt{text-align:right;font-size:11.5px;color:var(--muted);margin:6px 2px 2px;}
+  .pick-list{max-height:46vh;overflow:auto;text-align:left;border-top:1px solid var(--line);}
+  button.pick-item{display:block;width:100%;text-align:left;background:transparent;color:var(--ink);border:none;border-bottom:1px solid var(--line);
+       border-radius:0;padding:11px 8px;font-size:15px;font-weight:500;}
+  button.pick-item:hover{background:var(--row-alt);}
+  button.pick-item.cur{color:var(--sat);font-weight:700;} button.pick-item.cur::after{content:'  ✓';}
+  .pick-empty{padding:14px 4px;text-align:center;}
+  button.pick-manage{display:block;width:100%;margin-top:10px;padding:9px;border-radius:8px;background:var(--row-alt);color:var(--ink);
+       border:1px solid var(--line);font-size:13.5px;}
+  .modal.menu .modal-btns{flex-direction:column;align-items:stretch;}
+  .modal.menu .modal-btns button{width:100%;}
+  .modal-btns button.danger{background:var(--sun);color:#fff;}
+  .rec-badge{display:inline-block;margin-left:4px;padding:0 5px;border-radius:4px;background:var(--line);color:var(--muted);font-size:10px;font-weight:600;vertical-align:1px;}
+  button.rec-del{padding:2px 7px;font-size:12px;background:transparent;color:var(--sun);border:1px solid var(--line);border-radius:6px;}
+  .rec-note{margin-top:6px;font-size:11.5px;}
+  .rec-lbl{display:block;text-align:left;font-size:12.5px;color:var(--muted);margin-top:8px;}
+  .rec-lbl .name-modal{margin-top:4px;}
   .status{text-align:center;font-size:12.5px;color:var(--muted);padding:26px;}
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(80px);
        background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:all .25s;z-index:60;}
@@ -238,10 +262,10 @@
 <div class="sticky"><div class="wrap">
   <div class="controls">
     <div class="ctrl-row name-row">
-      <label class="lbl" for="nameSel" data-i="who">참여자</label>
-      <select id="nameSel"></select>
-      <input type="text" class="name-new" id="nameNew" placeholder="새 이름" data-ip="newName" maxlength="20">
-      <button id="addNameBtn" class="ghost" data-i="add">추가</button>
+      <label class="lbl" data-i="who">참여자</label>
+      <select id="nameSel" hidden></select>
+      <button id="namePick" class="name-pick" data-it="pickT" title="참여자 선택"><span id="namePickV">—</span><span class="caret">▾</span></button>
+      <button id="addNameBtn" class="ghost new-btn" data-i="newUser">신규사용자</button>
       <button id="langBtn" class="ghost lang-btn" title="English로 보기">EN</button>
       <button id="guideBtn" class="ghost guide-btn" data-i="guide" data-it="guideT" title="앱 사용 안내">안내</button>
       <button id="themeBtn" class="theme-btn" data-it="themeT" data-ia="themeT" title="라이트/다크 모드 전환" aria-label="라이트/다크 모드 전환">🌙</button>
@@ -309,6 +333,9 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   var I18N={"app": ["1426 성경통독", "1426 Bible Reading"], "sub": ["창세기 1장 → 요한계시록 22장 · 전 1,189장", "Genesis 1 → Revelation 22 · 1,189 chapters"], "install": ["설치", "Install"], "installT": ["홈 화면에 앱으로 설치", "Install as an app on your home screen"], "share": ["공유", "Share"], "shareT": ["오늘 진도를 소그룹에 공유", "Share today's progress with your group"], "who": ["참여자", "Reader"], "newName": ["새 이름", "New name"], "add": ["추가", "Add"], "guide": ["안내", "Help"], "guideT": ["앱 사용 안내", "How to use this app"], "langT": ["English로 보기", "한국어로 보기"], "themeT": ["라이트/다크 모드 전환", "Toggle light / dark mode"], "plan": ["플랜", "Plan"], "perDay": ["(하루)", "(daily)"], "d30": ["30일", "30d"], "d90": ["90일", "90d"], "d120": ["120일", "120d"], "d180": ["180일", "180d"], "d365": ["365일", "365d"], "t30": ["2시간20분", "2h 20m"], "t90": ["약 47분", "~47 min"], "t120": ["약 35분", "~35 min"], "t180": ["약 23분", "~23 min"], "t365": ["약 12분", "~12 min"], "tabT": ["하루 낭독 {0} (전체 약 70시간 기준)", "About {0} of reading aloud per day (≈70 hours total)"], "resetT": ["새로 시작 (현재 읽기 기록 초기화)", "Start over (clear current progress)"], "lastT": ["오늘 읽을 Day로 이동", "Go to today's Day"], "pctT": ["마지막 체크 위치로 이동", "Go to your last checked chapter"], "roundT": ["완독 기록 보기", "View completion history"], "lastK": ["마지막 읽기", "Last read"], "cntK": ["읽은 장", "Chapters read"], "roundK": ["현재 완독", "Completed"], "start": ["시작: {0}", "Start: {0}"], "verse": ["\"여호와의 율법을 즐거워하여 그의 율법을 주야로 묵상하는도다 … 그가 하는 모든 일이 다 형통하리로다\" — 시편 1:2~3", "\"But his delight is in the law of the LORD; and in his law doth he meditate day and night … and whatsoever he doeth shall prosper.\" — Psalm 1:2–3 (KJV)"], "loading": ["불러오는 중…", "Loading…"], "footer": ["GitHub Pages + Google Apps Script · 길게 눌러(마우스는 누른 채) 끌면 여러 장을 한 번에 체크합니다", "GitHub Pages + Google Apps Script · Long-press (or hold the mouse) and drag to check several chapters at once"], "fmtErr": ["응답 형식 오류", "Invalid server response"], "noUrl": ["API_URL 미설정", "API_URL not set"], "connFail": ["저장 서버 연결 실패: {0}", "Could not reach the server: {0}"], "kakaoBlock": ["카카오톡 안에서는 연결이 막힐 수 있습니다.", "Connections may be blocked inside KakaoTalk."], "openBrowser": ["기본 브라우저로 열기", "Open in default browser"], "retry": ["다시 시도", "Try again"], "PIN_REQUIRED": ["PIN이 필요합니다", "PIN required"], "PIN_WRONG": ["PIN이 맞지 않습니다", "Incorrect PIN"], "PIN_SETUP": ["PIN을 먼저 설정하세요", "Please set a PIN first"], "PIN_EXISTS": ["이미 PIN이 설정된 이름입니다", "This name already has a PIN"], "pinEnterT": ["PIN 입력", "Enter PIN"], "pinSetT": ["PIN 정하기", "Set PIN"], "pinSetMsg": ["숫자 4자리 PIN을 정하세요.", "Choose a 4-digit PIN."], "pinOnce": ["처음 한 번만 정하면, 이 기기에서는 다시 묻지 않습니다.", "Set it once — this device won't ask again."], "pinEnterMsg": ["숫자 4자리 PIN을 입력하세요.", "Enter your 4-digit PIN."], "again": ["한 번 더", "Repeat"], "ok": ["확인", "OK"], "cancel": ["취소", "Cancel"], "need4": ["숫자 4자리를 입력하세요", "Please enter 4 digits"], "pinMismatch": ["두 번 입력한 PIN이 다릅니다", "The two PINs do not match"], "pinLocked": ["\"{0}\" 님의 기록은 PIN을 입력해야 볼 수 있습니다.", "Enter the PIN to view \"{0}\"’s progress."], "chooseName": ["— 이름 선택 —", "— Select a name —"], "addFirst": ["— 이름을 추가하세요 —", "— Add a name —"], "enterName": ["이름을 입력하세요", "Please enter a name"], "added": ["\"{0}\" 참여자가 추가되었습니다", "\"{0}\" has been added"], "nameExists": ["이미 있는 이름입니다. PIN을 입력하세요", "That name exists. Please enter its PIN"], "addFail": ["추가 실패: {0}", "Could not add: {0}"], "pinChecking": ["PIN 확인 중…", "Checking PIN…"], "pinSetting": ["PIN 설정 중…", "Setting PIN…"], "pinSaved": ["PIN이 설정되었습니다", "PIN saved"], "pinSetFail": ["PIN 설정 실패: {0}", "Could not set PIN: {0}"], "pickFirst": ["먼저 참여자 이름을 추가하거나 선택하세요.", "Add or select a reader first."], "openBookT": ["{0} 1장을 1426 성경에서 열기", "Open {0} 1 in 1426 Bible"], "openDayT": ["Day {0} · 1426 성경에서 열기", "Day {0} · open in 1426 Bible"], "opening": ["{0} {1}장을 1426 성경에서 엽니다", "Opening {0} {1} in 1426 Bible"], "noChecks": ["아직 체크한 장이 없습니다", "No chapters checked yet"], "selectReader": ["참여자를 먼저 선택하세요", "Please select a reader first"], "noStart": ["회차 시작일이 없습니다 (첫 체크일이 시작일이 됩니다)", "No start date yet (your first check sets it)"], "planOver": ["플랜 기간({0}일)이 지났습니다 · 마지막 Day {0}", "The {0}-day plan has ended · last Day {0}"], "todayIs": ["오늘은 Day {0} ({1}장)", "Today is Day {0} ({1} chapters)"], "saveFail": ["저장 실패: {0} — 새로고침 후 확인하세요", "Save failed: {0} — please reload and check"], "congrats": ["🎉 축하합니다. 1독을 완료하셨습니다.", "🎉 Congratulations! You've read the whole Bible."], "recordQ": ["완료일자를 기록하시겠습니까?", "Record the completion date?"], "yes": ["예", "Yes"], "no": ["아니오", "No"], "recorded": ["{0}독 완료일({1})이 기록되었습니다", "Completion #{0} ({1}) recorded"], "newRoundQ": ["새 회독을 시작할까요?", "Start a new round?"], "newRoundMsg": ["체크한 1,189장을 모두 해제하고 처음부터 다시 시작합니다.", "All 1,189 checks will be cleared and you'll start from the beginning."], "keepHistory": ["완독 기록은 그대로 남습니다.", "Your completion history is kept."], "yesNew": ["예, 새로 시작", "Yes, start over"], "newRoundStarted": ["새 회독을 시작합니다", "New round started"], "recordFail": ["기록 실패: {0}", "Could not record: {0}"], "guideTitle": ["1426 성경통독 안내", "1426 Bible Reading · Guide"], "close": ["닫기", "Close"], "planOngoing": ["{0}일 플랜 진행중", "on the {0}-day plan"], "notStarted": ["아직 시작 전입니다", "Not started yet"], "upTo": ["{0} {1}장까지 (Day {2})", "up to {0} {1} (Day {2})"], "readToday": ["오늘 읽은 곳: {0}", "Read today: {0}"], "lastRead": ["마지막 읽은 곳: {0}", "Last read: {0}"], "yesterdaySfx": [" · 어제", " · yesterday"], "daysAgoSfx": [" · {0}일 전", " · {0} days ago"], "total": ["누적 {0} / {1}장 ({2}%)", "{0} / {1} chapters ({2}%)"], "startSfx": [" · 시작 {0}", " · started {0}"], "together": ["함께 읽어요 🙏", "Let's read together 🙏"], "loadFirst": ["기록을 불러온 뒤에 이용할 수 있습니다", "Available after your progress is loaded"], "copied": ["진도 문구를 복사했습니다. 단톡방에 붙여 넣으세요", "Progress copied. Paste it into your group chat"], "shareT2": ["진도 공유", "Share progress"], "longPress": ["길게 눌러 전체 선택 후 복사하세요.", "Long-press to select all, then copy."], "restartT": ["새로 시작", "Start over"], "restartMsg1": ["현재 읽기 기록을 모두 초기화하며,<br>돌이킬 수 없습니다.", "This clears all current progress<br>and cannot be undone."], "restartMsg2": ["새 마음 새 뜻으로 다시 시작하시겠습니까?", "Start again with a fresh heart?"], "goBack": ["돌아가기", "Go back"], "restarted": ["새로 시작합니다. 첫 체크일이 시작일이 됩니다", "Starting over. Your first check sets the start date"], "resetFail": ["초기화 실패: {0}", "Could not reset: {0}"], "noHistory": ["아직 완독 기록이 없습니다.", "No completions yet."], "thRound": ["회독", "Round"], "thStart": ["시작일", "Start"], "thEnd": ["완독일", "Finished"], "thDays": ["소요", "Days"], "nDays": ["{0}일", "{0} d"], "nRound": ["{0}독", "#{0}"], "historyT": ["{0} 님의 완독 기록", "{0}’s completion history"], "roundV": ["{0}독", "{0}×"], "today": ["오늘", "Today"], "yesterday": ["어제", "Yesterday"], "daysAgo": ["{0}일 전", "{0} days ago"], "installed": ["홈 화면에 설치되었습니다", "Installed on your home screen"], "installTitle": ["앱으로 설치", "Install app"], "kakaoInstall": ["<p>카카오톡 안에서는 설치할 수 없습니다.</p><p>기본 브라우저로 연 뒤 [설치]를 눌러 주세요.</p>", "<p>Apps can't be installed inside KakaoTalk.</p><p>Open in your default browser, then tap [Install].</p>"], "openInBrowser": ["브라우저로 열기", "Open in browser"], "iosTitle": ["홈 화면에 추가", "Add to Home Screen"], "iosMsg": ["<p>사파리 하단의 <b>공유 버튼(□↑)</b>을 누른 뒤</p><p><b>[홈 화면에 추가]</b>를 선택하세요.</p>", "<p>Tap the <b>Share button (□↑)</b> in Safari,</p><p>then choose <b>[Add to Home Screen]</b>.</p>"], "otherMsg": ["<p>브라우저 메뉴(⋮)에서<br><b>[앱 설치]</b> 또는 <b>[홈 화면에 추가]</b>를 선택하세요.</p>", "<p>From the browser menu (⋮), choose<br><b>[Install app]</b> or <b>[Add to Home screen]</b>.</p>"]};
   Object.assign(I18N,{"cntT": ["읽기 현황 보기", "View reading status"], "statsT": ["📊 읽기 현황", "📊 Reading status"], "ot": ["구약", "OT"], "nt": ["신약", "NT"], "remain": ["남은 장 {0}장", "{0} chapters left"], "avg": ["하루 평균 {0}장", "{0} ch/day on average"], "eta": ["예상 완독 {0}", "Expected finish {0}"], "target": ["목표 {0}", "Goal {0}"], "ahead": ["{0}일 빠름 · 잘하고 있어요", "{0} days ahead · great pace"], "behind": ["{0}일 늦음 · 조금만 더 힘내요", "{0} days behind · keep going"], "onTrack": ["목표와 같음 · 딱 좋아요", "Right on schedule"], "noPace": ["체크를 시작하면 예상 완독일이 계산됩니다", "Your expected finish appears once you start checking"], "allDone": ["🎉 1,189장을 모두 읽었습니다", "🎉 All 1,189 chapters read"], "gaps": ["빠진 장 {0}개", "{0} skipped chapters"], "noGaps": ["빠진 장 없음 👍", "No skipped chapters 👍"], "goGap": ["첫 빠진 장으로 →", "Go to first skipped →"], "booksT": ["66권 한눈에 보기 · 누르면 그 책으로 이동", "All 66 books · tap to jump"], "firstGap": ["{0} {1}장 · 빠진 장", "{0} {1} · skipped"]});
   var BOOK_AB={ko:["창", "출", "레", "민", "신", "수", "삿", "룻", "삼상", "삼하", "왕상", "왕하", "대상", "대하", "스", "느", "에", "욥", "시", "잠", "전", "아", "사", "렘", "애", "겔", "단", "호", "욜", "암", "옵", "욘", "미", "나", "합", "습", "학", "슥", "말", "마", "막", "눅", "요", "행", "롬", "고전", "고후", "갈", "엡", "빌", "골", "살전", "살후", "딤전", "딤후", "딛", "몬", "히", "약", "벧전", "벧후", "요일", "요이", "요삼", "유", "계"],en:["Gen", "Exod", "Lev", "Num", "Deut", "Josh", "Judg", "Ruth", "1Sam", "2Sam", "1Kgs", "2Kgs", "1Chr", "2Chr", "Ezra", "Neh", "Esth", "Job", "Ps", "Prov", "Eccl", "Song", "Isa", "Jer", "Lam", "Ezek", "Dan", "Hos", "Joel", "Amos", "Obad", "Jonah", "Mic", "Nah", "Hab", "Zeph", "Hag", "Zech", "Mal", "Matt", "Mark", "Luke", "John", "Acts", "Rom", "1Cor", "2Cor", "Gal", "Eph", "Phil", "Col", "1Thes", "2Thes", "1Tim", "2Tim", "Titus", "Phlm", "Heb", "Jas", "1Pet", "2Pet", "1Jn", "2Jn", "3Jn", "Jude", "Rev"]};
+  Object.assign(I18N,{"newUser": ["신규사용자", "New reader"], "newUserT": ["신규 사용자 등록", "Add a new reader"], "newUserPh": ["이름 입력", "Enter a name"], "dupName": ["이미 있는 이름입니다. 다른 이름을 입력하세요", "That name is already taken. Please choose another."], "pickT": ["참여자 선택", "Select reader"], "searchPh": ["이름 검색 (초성도 가능: ㄱㅇㅂ)", "Search names"], "noMatch": ["검색 결과가 없습니다", "No matching names"], "nPeople": ["{0}명", "{0} readers"]});
+  Object.assign(I18N,{"manage": ["⚙ 내 정보 관리", "⚙ Manage my profile"], "manageT": ["내 정보 관리 · {0}", "Manage · {0}"], "mRename": ["이름 변경", "Change name"], "mPin": ["PIN 변경", "Change PIN"], "mDel": ["이름 삭제", "Delete name"], "curPinMsg": ["확인을 위해 현재 PIN을 입력하세요.", "Enter your current PIN to confirm."], "newNameT": ["새 이름", "New name"], "renamed": ["이름을 \"{0}\"(으)로 바꿨습니다", "Name changed to \"{0}\""], "sameName": ["지금 이름과 같습니다", "That is your current name"], "newPinT": ["새 PIN 정하기", "Set a new PIN"], "pinChanged": ["PIN을 바꿨습니다", "PIN changed"], "delT": ["이름 삭제", "Delete name"], "delMsg": ["목록에서 \"{0}\" 이름을 지웁니다. 기록은 안전하게 보관되며, 필요하면 관리자가 복구할 수 있습니다.", "\"{0}\" will be removed from the list. Records are kept safely and can be restored by the admin."], "delType": ["확인을 위해 이름 \"{0}\"을(를) 똑같이 입력하세요.", "Type \"{0}\" exactly to confirm."], "delMismatch": ["이름이 일치하지 않습니다", "The name does not match"], "deleted": ["\"{0}\" 이름을 목록에서 지웠습니다", "\"{0}\" has been removed"], "mFail": ["처리 실패: {0}", "Failed: {0}"], "NAME_EXISTS": ["이미 있는 이름입니다. 다른 이름을 입력하세요", "That name is already taken. Please choose another."]});
+  Object.assign(I18N,{"manualAdd": ["＋ 완독 기록 직접 추가", "＋ Add a record manually"], "manualT": ["완독 기록 직접 추가", "Add a completion record"], "startDate": ["시작일", "Start date"], "endDate": ["완독일", "Finish date"], "manualBadge": ["직접", "manual"], "BAD_DATES": ["날짜를 확인하세요 (시작일 ≤ 완독일 ≤ 오늘)", "Check the dates (start ≤ finish ≤ today)"], "manualAdded": ["완독 기록을 추가했습니다", "Record added"], "delRecQ": ["이 완독 기록을 삭제할까요?", "Delete this record?"], "delRec": ["삭제", "Delete"], "recDeleted": ["완독 기록을 삭제했습니다", "Record deleted"], "manualNote": ["＊ 직접 입력한 기록만 삭제할 수 있습니다.", "＊ Only manually added records can be deleted."], "NOT_MANUAL": ["앱에서 완독한 기록은 삭제할 수 없습니다", "Records completed in the app cannot be deleted"]});
   // ── 한/영 표시 ──
   var LANG=(function(){ try{ var v=localStorage.getItem('bibleCheckLang'); if(v==='ko'||v==='en')return v; }catch(e){}
     return /^ko/i.test(navigator.language||'ko')?'ko':'en'; })();
@@ -324,6 +351,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     document.querySelectorAll('.tab').forEach(function(el){ var d=el.getAttribute('data-plan'); el.title=t('tabT',t('t'+d)); });
     var lb=document.getElementById('langBtn'); if(lb){ lb.textContent=LANG==='en'?'KO':'EN'; lb.title=t('langT'); }
     var ph=document.querySelector('#nameSel option[value=""]'); if(ph)ph.textContent=t(ph.getAttribute('data-k')||'chooseName');
+    if(typeof syncPick==='function')syncPick();
     var st=document.querySelector('#area>.status'); if(st&&st.getAttribute('data-i'))st.textContent=t(st.getAttribute('data-i'));
   }
   function setLang(l){
@@ -400,7 +428,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
       document.getElementById('modalBody').innerHTML=bodyHtml||'';
       var btns=document.getElementById('modalBtns'); btns.innerHTML='';
       buttons.forEach(function(b){
-        var el=document.createElement('button'); el.textContent=b.label; if(b.ghost)el.className='ghost';
+        var el=document.createElement('button'); el.textContent=b.label; if(b.ghost)el.className='ghost'; if(b.danger)el.className='danger';
         el.addEventListener('click',function(){ bg.classList.remove('show'); resolve(b.value); });
         btns.appendChild(el);
       });
@@ -427,7 +455,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   function saveLast(name){ try{ localStorage.setItem(LAST_KEY,name); }catch(e){} }
   function getLast(){ try{ return localStorage.getItem(LAST_KEY)||''; }catch(e){ return ''; } }
   function errText(m){
-    return (/^PIN_/.test(m)&&I18N[m])?t(m):m;
+    return ((/^PIN_/.test(m)||m==='NAME_EXISTS'||m==='BAD_DATES'||m==='NOT_MANUAL')&&I18N[m])?t(m):m;
   }
   // mode: 'enter'(입력) | 'setup'(기존 참여자 최초 설정) | 'new'(새 참여자)
   function pinDialog(mode,name,msg){
@@ -468,24 +496,145 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     checkedSet={}; lastDate=''; lastIndex=-1; completions=[]; roundStart=''; updateSummary();
   }
 
+  // ── 참여자 선택: 검색 + 가나다·ABC 정렬 ──
+  var CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  function chosung(str){ var r=''; for(var i=0;i<str.length;i++){ var c=str.charCodeAt(i)-0xAC00; r+=(c>=0&&c<11172)?CHO[Math.floor(c/588)]:str[i]; } return r; }
+  function isHangul(n){ return /^[가-힣ㄱ-ㆎ]/.test(n); }
+  function sortNames(arr){
+    return arr.slice().sort(function(a,b){
+      var ha=isHangul(a), hb=isHangul(b);
+      if(ha!==hb)return ha?-1:1;                       // 한글 이름 먼저(가나다), 그다음 영문(ABC)
+      return ha?a.localeCompare(b,'ko'):a.localeCompare(b,'en',{sensitivity:'base'});
+    });
+  }
+  function nameList(){ var sel=document.getElementById('nameSel'), out=[];
+    for(var i=0;i<sel.options.length;i++)if(sel.options[i].value)out.push(sel.options[i].value); return sortNames(out); }
+  function normName(n){ return String(n||'').trim().replace(/\s+/g,' ').toLowerCase(); }
+  function syncPick(){
+    var v=document.getElementById('namePickV'); if(!v)return;
+    v.textContent=curName||t(nameList().length?'chooseName':'addFirst');
+  }
+  function selectName(name){
+    var sel=document.getElementById('nameSel');
+    if(!nameList().some(function(n){ return n===name; })){ var o=document.createElement('option');o.value=name;o.textContent=name;sel.appendChild(o); }
+    var ph=sel.querySelector('option[value=""]'); if(ph)ph.remove();
+    sel.value=name; curName=name; syncPick(); loadState();
+  }
+  function openPicker(){
+    var names=nameList();
+    if(!names.length){ addName(); return; }
+    modal(t('pickT'),'<input id="pickQ" class="name-modal" type="search" autocomplete="off" placeholder="'+esc(t('searchPh'))+'">'
+      +'<div class="pick-cnt" id="pickCnt"></div><div class="pick-list" id="pickList"></div>'
+      +(curName&&stateReady?'<button class="pick-manage" id="pickManage">'+t('manage')+' · '+esc(curName)+'</button>':''),[{label:t('close'),value:null}]);
+    var pm=document.getElementById('pickManage'); if(pm)pm.addEventListener('click',function(){ closeModal(); openManage(); });
+    var q=document.getElementById('pickQ'), list=document.getElementById('pickList'), cnt=document.getElementById('pickCnt');
+    function draw(){
+      var k=q.value.trim(), kl=k.toLowerCase(), onlyCho=/^[ㄱ-ㅎ]+$/.test(k);
+      var hit=names.filter(function(n){ if(!k)return true; return onlyCho?chosung(n).indexOf(k)>=0:n.toLowerCase().indexOf(kl)>=0; });
+      cnt.textContent=t('nPeople',hit.length);
+      list.innerHTML=hit.length?hit.map(function(n){ return '<button class="pick-item'+(n===curName?' cur':'')+'" data-n="'+esc(n)+'">'+esc(n)+'</button>'; }).join('')
+        :'<p class="muted pick-empty">'+t('noMatch')+'</p>';
+    }
+    q.addEventListener('input',draw);
+    q.addEventListener('keydown',function(e){ if(e.key==='Enter'){ var f=list.querySelector('.pick-item'); if(f)f.click(); } });
+    list.addEventListener('click',function(e){ var b=e.target.closest('.pick-item'); if(!b)return; closeModal(); var n=b.getAttribute('data-n'); if(n!==curName||!stateReady)selectName(n); });
+    draw(); setTimeout(function(){ if(window.matchMedia('(pointer:fine)').matches)q.focus(); },60);
+  }
+
+  // ── 내 정보 관리: 이름 변경 · PIN 변경 · 이름 삭제(보관) ──
+  function askCurPin(name,msg){
+    // 현재 PIN을 받아 서버에서 확인 (맞으면 pin, 취소면 null)
+    return pinDialog('enter',name,msg||'').then(function(pin){
+      if(pin===null)return null;
+      return api({action:'state',name:name,pin:pin}).then(function(){ return pin; })
+        .catch(function(e){ return e.message==='PIN_WRONG'?askCurPin(name,t('PIN_WRONG')):(toast(t('mFail',errText(e.message))),null); });
+    });
+  }
+  function openManage(){
+    if(needState())return;
+    var name=curName;
+    modal(t('manageT',name),'',[{label:t('mRename'),value:'rename'},{label:t('mPin'),value:'pin'},{label:t('mDel'),value:'del',danger:true},{label:t('close'),value:null,ghost:true}],'menu')
+    .then(function(v){
+      if(v==='rename')renameFlow(name);
+      else if(v==='pin')pinFlow(name);
+      else if(v==='del')deleteFlow(name);
+    });
+  }
+  function askText(title,msg,val,ph){
+    var pr=modal(title,(msg?'<p class="pin-err">'+esc(msg)+'</p>':'')+'<input id="txtModal" class="name-modal" type="text" maxlength="20" value="'+esc(val||'')+'" placeholder="'+esc(ph||'')+'">',
+      [{label:t('ok'),value:'ok'},{label:t('cancel'),value:null,ghost:true}]);
+    setTimeout(function(){ var el=document.getElementById('txtModal'); if(!el)return; el.focus(); el.select&&el.select();
+      el.addEventListener('keydown',function(e){ if(e.key==='Enter'){ var b=document.querySelector('#modalBtns button'); if(b)b.click(); } }); },60);
+    return pr.then(function(v){ return v?((document.getElementById('txtModal')||{}).value||'').trim().replace(/\s+/g,' '):null; });
+  }
+  function renameFlow(name){
+    askCurPin(name).then(function(pin){
+      if(pin===null)return;
+      (function ask(msg,val){
+        askText(t('mRename'),msg,val,t('newNameT')).then(function(nn){
+          if(nn===null)return;
+          if(!nn)return ask(t('enterName'),nn);
+          if(nn===name)return ask(t('sameName'),nn);
+          if(nameList().some(function(n){ return n!==name&&normName(n)===normName(nn); }))return ask(t('dupName'),nn);
+          api({action:'rename',name:name,pin:pin,newName:nn}).then(function(res){
+            var nn2=(res&&res.name)||nn, sel=document.getElementById('nameSel');
+            for(var i=0;i<sel.options.length;i++)if(sel.options[i].value===name){ sel.options[i].value=nn2; sel.options[i].textContent=nn2; }
+            savePin(name,''); savePin(nn2,pin); saveLast(nn2);
+            curName=nn2; sel.value=nn2; syncPick(); toast(t('renamed',nn2));
+          }).catch(function(e){ if(e.message==='NAME_EXISTS')ask(t('dupName'),nn); else toast(t('mFail',errText(e.message))); });
+        });
+      })('',name);
+    });
+  }
+  function pinFlow(name){
+    askCurPin(name).then(function(pin){
+      if(pin===null)return;
+      pinDialog('setup',name).then(function(np){
+        if(np===null)return;
+        api({action:'changepin',name:name,pin:pin,newPin:np}).then(function(){ savePin(name,np); toast(t('pinChanged')); })
+          .catch(function(e){ toast(t('mFail',errText(e.message))); });
+      });
+    });
+  }
+  function deleteFlow(name){
+    askCurPin(name).then(function(pin){
+      if(pin===null)return;
+      (function ask(msg){
+        modal(t('delT'),(msg?'<p class="pin-err">'+esc(msg)+'</p>':'')+'<p>'+esc(t('delMsg',name))+'</p><p class="muted">'+esc(t('delType',name))+'</p>'
+          +'<input id="delName" class="name-modal" type="text" maxlength="20" autocomplete="off" placeholder="'+esc(name)+'">',
+          [{label:t('mDel'),value:'ok',danger:true},{label:t('cancel'),value:null,ghost:true}]).then(function(v){
+          if(!v)return;
+          var typed=((document.getElementById('delName')||{}).value||'').trim();
+          if(typed!==name)return ask(t('delMismatch'));
+          api({action:'archive',name:name,pin:pin}).then(function(){
+            var sel=document.getElementById('nameSel');
+            for(var i=sel.options.length-1;i>=0;i--)if(sel.options[i].value===name)sel.remove(i);
+            savePin(name,''); try{ if(getLast()===name)localStorage.removeItem(LAST_KEY); }catch(e){}
+            curName=''; sel.value=''; clearView(); render(); syncPick(); toast(t('deleted',name));
+          }).catch(function(e){ toast(t('mFail',errText(e.message))); });
+        });
+        setTimeout(function(){ var el=document.getElementById('delName'); if(el)el.focus(); },60);
+      })('');
+    });
+  }
+
   function initNames(names){
     var sel=document.getElementById('nameSel'); sel.innerHTML='';
     var last=getLast();
     curName=(last&&names.indexOf(last)>=0)?last:'';
     if(!curName){ var o=document.createElement('option');o.value='';o.setAttribute('data-k',names.length?'chooseName':'addFirst');o.textContent=t(o.getAttribute('data-k'));sel.appendChild(o); }
-    names.forEach(function(n){var o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);});
-    sel.value=curName;
+    sortNames(names).forEach(function(n){var o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);});
+    sel.value=curName; syncPick();
     if(curName) loadState(); else render();
   }
 
   function bindControls(){
     document.getElementById('nameSel').addEventListener('change',function(e){
-      curName=e.target.value; if(!curName){ clearView(); render(); return; }
-      var ph=e.target.querySelector('option[value=""]'); if(ph)ph.remove();
-      loadState();
+      if(!e.target.value){ curName=''; clearView(); render(); syncPick(); return; }
+      selectName(e.target.value);
     });
-    document.getElementById('addNameBtn').addEventListener('click',addName);
-    document.getElementById('nameNew').addEventListener('keydown',function(e){if(e.key==='Enter')addName();});
+    document.getElementById('addNameBtn').addEventListener('click',function(){ addName(); });
+    document.getElementById('namePick').addEventListener('click',openPicker);
     document.querySelectorAll('.tab').forEach(function(tab){
       tab.addEventListener('click',function(){
         document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
@@ -503,38 +652,26 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     document.getElementById('langBtn').addEventListener('click',function(){ setLang(LANG==='en'?'ko':'en'); toast(LANG==='en'?'English':'한국어'); });
   }
 
-  function addName(){
-    var inp=document.getElementById('nameNew'),name=inp.value.trim();
-    // 휴대폰처럼 입력칸이 숨겨진 화면: 이름 입력 팝업
-    if(!name&&inp.offsetParent===null){
-      modal(t('add'),'<input id="nameModal" class="name-modal" type="text" maxlength="20" placeholder="'+esc(t('newName'))+'">',
-        [{label:t('ok'),value:'ok'},{label:t('cancel'),value:null,ghost:true}]).then(function(v){
-        var nm=((document.getElementById('nameModal')||{}).value||'').trim();
-        if(!v)return; if(!nm){ toast(t('enterName')); return; }
-        inp.value=nm; addName();
-      });
-      setTimeout(function(){ var el=document.getElementById('nameModal'); if(!el)return; el.focus();
-        el.addEventListener('keydown',function(e){ if(e.key==='Enter'){ var b=document.querySelector('#modalBtns button'); if(b)b.click(); } }); },60);
-      return;
-    }
-    if(!name){toast(t('enterName'));return;}
-    var sel=document.getElementById('nameSel'),ex=false;
-    for(var i=0;i<sel.options.length;i++)if(sel.options[i].value===name)ex=true;
-    function selectIt(){
-      if(!ex){ var o=document.createElement('option');o.value=name;o.textContent=name;sel.appendChild(o); }
-      var ph=sel.querySelector('option[value=""]'); if(ph)ph.remove();
-      sel.value=name; curName=name; inp.value=''; loadState();
-    }
-    if(ex){ selectIt(); return; }
-    pinDialog('new',name).then(function(pin){
-      if(pin===null)return;
-      api({action:'setpin',name:name,pin:pin}).then(function(){
-        savePin(name,pin); selectIt(); toast(t('added',name));
-      }).catch(function(e){
-        if(e.message==='PIN_EXISTS'){ ex=false; selectIt(); toast(t('nameExists')); }
-        else toast(t('addFail',errText(e.message)));
+  function addName(msg,prev){
+    modal(t('newUserT'),(msg?'<p class="pin-err">'+esc(msg)+'</p>':'')
+      +'<input id="nameModal" class="name-modal" type="text" maxlength="20" placeholder="'+esc(t('newUserPh'))+'" value="'+esc(prev||'')+'">',
+      [{label:t('ok'),value:'ok'},{label:t('cancel'),value:null,ghost:true}]).then(function(v){
+      var name=((document.getElementById('nameModal')||{}).value||'').trim().replace(/\s+/g,' ');
+      if(!v)return;
+      if(!name)return addName(t('enterName'),'');
+      if(nameList().some(function(n){ return normName(n)===normName(name); }))return addName(t('dupName'),name);
+      pinDialog('new',name).then(function(pin){
+        if(pin===null)return;
+        api({action:'setpin',name:name,pin:pin}).then(function(){
+          savePin(name,pin); selectName(name); toast(t('added',name));
+        }).catch(function(e){
+          if(e.message==='PIN_EXISTS')addName(t('dupName'),name);
+          else toast(t('addFail',errText(e.message)));
+        });
       });
     });
+    setTimeout(function(){ var el=document.getElementById('nameModal'); if(!el)return; el.focus(); el.select&&el.select();
+      el.addEventListener('keydown',function(e){ if(e.key==='Enter'){ var b=document.querySelector('#modalBtns button'); if(b)b.click(); } }); },60);
   }
   function loadState(){
     if(!curName)return;
@@ -976,22 +1113,62 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     });
   }
 
+  // ── 완독 기록: 보기 · 직접 추가 · (직접 추가한 것만) 삭제 ──
+  function parseRec(r){
+    var p=String(r).split('~');
+    return p.length>1?{st:p[0],en:p[1],manual:p[2]==='m'}:{st:'',en:p[0],manual:false};
+  }
   function showCompletions(){
     if(needState())return;
-    var body;
+    var body='', anyManual=false;
     if(!completions.length) body='<p class="muted">'+t('noHistory')+'</p>';
     else{
-      body='<table class="ctable"><thead><tr><th>'+t('thRound')+'</th><th>'+t('thStart')+'</th><th>'+t('thEnd')+'</th><th>'+t('thDays')+'</th></tr></thead><tbody>';
+      body='<table class="ctable"><thead><tr><th>'+t('thRound')+'</th><th>'+t('thStart')+'</th><th>'+t('thEnd')+'</th><th>'+t('thDays')+'</th><th></th></tr></thead><tbody>';
       completions.forEach(function(r,i){
-        var parts=String(r).split('~'), st=parts.length>1?parts[0]:'', en=parts.length>1?parts[1]:parts[0];
-        var days='—';
-        if(st&&en){ var a=st.split('-'),b=en.split('-'); var n=Math.round((new Date(+b[0],+b[1]-1,+b[2])-new Date(+a[0],+a[1]-1,+a[2]))/86400000)+1; if(!isNaN(n)&&n>0)days=t('nDays',n); }
-        body+='<tr><td>'+t('nRound',i+1)+'</td><td>'+(st?esc(fmtDate(st)):'—')+'</td><td>'+esc(fmtDate(en))+'</td><td>'+days+'</td></tr>';
+        var x=parseRec(r), days='—';
+        if(x.st&&x.en){ var n=dayDiff(x.st,x.en)+1; if(!isNaN(n)&&n>0)days=t('nDays',n); }
+        if(x.manual)anyManual=true;
+        body+='<tr><td>'+t('nRound',i+1)+(x.manual?'<span class="rec-badge">'+t('manualBadge')+'</span>':'')+'</td><td>'+(x.st?esc(fmtDate(x.st)):'—')+'</td><td>'+esc(fmtDate(x.en))+'</td><td>'+days+'</td>'
+          +'<td>'+(x.manual?'<button class="rec-del" data-i="'+i+'" title="'+esc(t('delRec'))+'" aria-label="'+esc(t('delRec'))+'">✕</button>':'')+'</td></tr>';
       });
       body+='</tbody></table>';
     }
+    body+='<button class="pick-manage" id="recAdd">'+t('manualAdd')+'</button>'+(anyManual?'<p class="muted rec-note">'+t('manualNote')+'</p>':'');
     modal(t('historyT',curName),body,[{label:t('close'),value:null}]);
+    setTimeout(function(){
+      var add=document.getElementById('recAdd'); if(add)add.addEventListener('click',function(){ closeModal(); addRecord(); });
+      document.querySelectorAll('.rec-del').forEach(function(b){ b.addEventListener('click',function(){ closeModal(); delRecord(+b.getAttribute('data-i')); }); });
+    },0);
   }
+  function addRecord(msg,st0,en0){
+    var today=todayStr();
+    modal(t('manualT'),(msg?'<p class="pin-err">'+esc(msg)+'</p>':'')
+      +'<label class="rec-lbl">'+t('startDate')+'<input id="recSt" class="name-modal" type="date" max="'+today+'" value="'+esc(st0||'')+'"></label>'
+      +'<label class="rec-lbl">'+t('endDate')+'<input id="recEn" class="name-modal" type="date" max="'+today+'" value="'+esc(en0||today)+'"></label>',
+      [{label:t('ok'),value:'ok'},{label:t('cancel'),value:null,ghost:true}]).then(function(v){
+      var st=(document.getElementById('recSt')||{}).value||'', en=(document.getElementById('recEn')||{}).value||'';
+      if(!v){ showCompletions(); return; }
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(st)||!/^\d{4}-\d{2}-\d{2}$/.test(en)||st>en||en>today)return addRecord(t('BAD_DATES'),st,en);
+      var name=curName;
+      api({action:'addcomp',name:name,start:st,end:en}).then(function(res){
+        if(name!==curName)return;
+        completions=res.completions||completions; updateSummary(); toast(t('manualAdded')); showCompletions();
+      }).catch(function(e){ if(e.message==='BAD_DATES')addRecord(t('BAD_DATES'),st,en); else toast(t('mFail',errText(e.message))); });
+    });
+  }
+  function delRecord(i){
+    var x=parseRec(completions[i]); if(!x||!x.manual){ showCompletions(); return; }
+    modal(t('delRecQ'),'<p>'+t('nRound',i+1)+' · '+(x.st?fmtDate(x.st):'—')+' ~ '+fmtDate(x.en)+'</p>',
+      [{label:t('delRec'),value:'ok',danger:true},{label:t('cancel'),value:null,ghost:true}]).then(function(v){
+      if(!v){ showCompletions(); return; }
+      var name=curName;
+      api({action:'delcomp',name:name,index:i}).then(function(res){
+        if(name!==curName)return;
+        completions=res.completions||completions; updateSummary(); toast(t('recDeleted')); showCompletions();
+      }).catch(function(e){ toast(t('mFail',errText(e.message))); });
+    });
+  }
+
 
   function updateSummary(){
     updateBooks();

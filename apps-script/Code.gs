@@ -9,6 +9,7 @@
  *   A name | B map(읽은 장 인덱스 CSV) | C lastDate | D plan | E updatedAt
  *   F lastIndex(가장 최근 체크한 장) | G completions(회독 기록 CSV, 각 항목 '시작일~완독일')
  *   H roundStart(현재 회차 시작일 = 초기화 후 첫 체크일) | I pinHash(4자리 PIN 해시)
+ *   J archived(보관 처리 일시: 값이 있으면 목록에서 숨김. 지우면 복구)
  *
  *   PIN: 이름별 4자리 숫자. 기록 조회·저장 시 pin 파라미터로 확인.
  *        PIN 분실 시 시트 I열을 지우면 다음 선택 때 새로 설정.
@@ -22,14 +23,19 @@
  *   ?action=reset&name=                             → {ok}
  *   ?action=plan&name=&plan=                        → {ok}
  *   ?action=setpin&name=&pin=                       → {ok}  (PIN 미설정 이름만, 없으면 새 참여자 생성)
- *   ※ state·setmany·complete·reset·plan 은 pin 필요 (오류: PIN_SETUP / PIN_REQUIRED / PIN_WRONG)
+ *   ?action=rename&name=&pin=&newName=             → {ok, name}
+ *   ?action=changepin&name=&pin=&newPin=            → {ok}
+ *   ?action=archive&name=&pin=                      → {ok}  (보관: 시트에 남기고 목록에서 숨김)
+ *   ?action=addcomp&name=&pin=&start=&end=          → {ok, completions}  (완독 기록 직접 추가, 항목 끝에 '~m')
+ *   ?action=delcomp&name=&pin=&index=               → {ok, completions}  (직접 추가한 기록만 삭제)
+ *   ※ state·setmany·complete·reset·plan·rename·changepin·archive 는 pin 필요 (오류: PIN_SETUP / PIN_REQUIRED / PIN_WRONG)
  */
 
 var SHEET_NAME = 'checks';
 var LOCK_TIMEOUT_MS = 10000;
 var TOTAL_CHAPTERS = 1189;
-var COLS = 9;
-var HEADER = ['name', 'map', 'lastDate', 'plan', 'updatedAt', 'lastIndex', 'completions', 'roundStart', 'pinHash'];
+var COLS = 10;
+var HEADER = ['name', 'map', 'lastDate', 'plan', 'updatedAt', 'lastIndex', 'completions', 'roundStart', 'pinHash', 'archived'];
 
 function setup() {
   getSheet_();
@@ -57,6 +63,11 @@ function route_(p) {
   if (action === 'names')    return { names: getNames_() };
   if (action === 'state')    return getState_(p.name, p.pin);
   if (action === 'setpin')   return setPin_(p.name, p.pin);
+  if (action === 'rename')   return renameUser_(p.name, p.pin, p.newName);
+  if (action === 'changepin') return changePin_(p.name, p.pin, p.newPin);
+  if (action === 'archive')  return archiveUser_(p.name, p.pin);
+  if (action === 'addcomp')  return addManualCompletion_(p.name, p.pin, p.start, p.end);
+  if (action === 'delcomp')  return delManualCompletion_(p.name, p.pin, p.index);
   if (action === 'setmany')  return setMany_(p, String(p.indices || ''));
   if (action === 'toggle')   return setMany_(p, String(p.index || ''));
   if (action === 'complete') return addCompletion_(p.name, p.date, p.pin);
@@ -127,7 +138,7 @@ function dateStr_(v) {
 function readRow_(sh, name) {
   var row = findRow_(sh, name);
   if (row < 0) {
-    return { row: -1, checked: [], lastDate: '', plan: '90', lastIndex: -1, completions: [], roundStart: '', pinHash: '' };
+    return { row: -1, checked: [], lastDate: '', plan: '90', lastIndex: -1, completions: [], roundStart: '', pinHash: '', archived: '' };
   }
   var r = sh.getRange(row, 1, 1, COLS).getValues()[0];
   var li = parseInt(r[5], 10);
@@ -139,7 +150,8 @@ function readRow_(sh, name) {
     lastIndex: isNaN(li) ? -1 : li,
     completions: parseCsvStr_(r[6]),
     roundStart: dateStr_(r[7]),
-    pinHash: String(r[8] || '')
+    pinHash: String(r[8] || ''),
+    archived: String(r[9] || '')
   };
 }
 
@@ -157,7 +169,8 @@ function writeRow_(sh, d, name) {
     String(d.lastIndex == null ? -1 : d.lastIndex),
     d.completions.join(','),
     d.roundStart || '',
-    d.pinHash || ''
+    d.pinHash || '',
+    d.archived || ''
   ]]);
   d.row = row;
   return d;
@@ -204,15 +217,110 @@ function setPin_(name, pin) {
   });
 }
 
+/** 이름 변경: PIN 확인 → 새 이름(중복 불가)으로 바꾸고 PIN 해시를 새 이름 기준으로 다시 계산 */
+function renameUser_(name, pin, newName) {
+  name = String(name || '').trim();
+  newName = String(newName || '').trim().replace(/\s+/g, ' ');
+  if (!name || !newName) throw new Error('이름이 필요합니다.');
+  if (newName.length > 20) throw new Error('이름은 20자 이내입니다.');
+  return withLock_(function () {
+    var sh = getSheet_();
+    var d = readRow_(sh, name);
+    checkPin_(d, name, pin);
+    if (newName !== name) {
+      var low = newName.toLowerCase(), last = sh.getLastRow();
+      if (last >= 2) {
+        var vals = sh.getRange(2, 1, last - 1, 1).getValues();
+        for (var i = 0; i < vals.length; i++) {
+          var n = String(vals[i][0]).trim();
+          if (n !== name && n.toLowerCase() === low) throw new Error('NAME_EXISTS');
+        }
+      }
+    }
+    d.pinHash = pinHash_(newName, String(pin));
+    writeRow_(sh, d, newName);
+    return { ok: true, name: newName };
+  });
+}
+
+/** PIN 변경 */
+function changePin_(name, pin, newPin) {
+  name = String(name || '').trim();
+  if (!validPin_(newPin)) throw new Error('PIN은 숫자 4자리입니다.');
+  return withLock_(function () {
+    var sh = getSheet_();
+    var d = readRow_(sh, name);
+    checkPin_(d, name, pin);
+    d.pinHash = pinHash_(name, String(newPin));
+    writeRow_(sh, d, name);
+    return { ok: true };
+  });
+}
+
+/** 보관(삭제 대신): 기록은 남기고 목록에서 숨김. 복구는 시트 J열을 지우면 됨 */
+function archiveUser_(name, pin) {
+  name = String(name || '').trim();
+  return withLock_(function () {
+    var sh = getSheet_();
+    var d = readRow_(sh, name);
+    checkPin_(d, name, pin);
+    d.archived = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
+    writeRow_(sh, d, name);
+    return { ok: true };
+  });
+}
+
+/** 회독 기록을 완독일 순으로 정렬 (항목: '완독일' | '시작일~완독일' | '시작일~완독일~m') */
+function sortCompletions_(arr) {
+  var endOf = function (x) { var p = String(x).split('~'); return p.length > 1 ? p[1] : p[0]; };
+  arr.sort(function (a, b) { return endOf(a) < endOf(b) ? -1 : endOf(a) > endOf(b) ? 1 : 0; });
+  return arr;
+}
+
+/** 완독 기록 직접 추가 */
+function addManualCompletion_(name, pin, start, end) {
+  name = String(name || '').trim();
+  start = String(start || '').trim(); end = String(end || '').trim();
+  var re = /^\d{4}-\d{2}-\d{2}$/;
+  if (!re.test(start) || !re.test(end) || start > end) throw new Error('BAD_DATES');
+  var today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  if (end > today) throw new Error('BAD_DATES');
+  return withLock_(function () {
+    var sh = getSheet_();
+    var d = readRow_(sh, name);
+    checkPin_(d, name, pin);
+    d.completions.push(start + '~' + end + '~m');
+    sortCompletions_(d.completions);
+    writeRow_(sh, d, name);
+    return { ok: true, completions: d.completions };
+  });
+}
+
+/** 직접 추가한 완독 기록만 삭제 */
+function delManualCompletion_(name, pin, index) {
+  name = String(name || '').trim();
+  var i = parseInt(index, 10);
+  return withLock_(function () {
+    var sh = getSheet_();
+    var d = readRow_(sh, name);
+    checkPin_(d, name, pin);
+    if (isNaN(i) || i < 0 || i >= d.completions.length) throw new Error('BAD_INDEX');
+    if (!/~m$/.test(String(d.completions[i]))) throw new Error('NOT_MANUAL');
+    d.completions.splice(i, 1);
+    writeRow_(sh, d, name);
+    return { ok: true, completions: d.completions };
+  });
+}
+
 function getNames_() {
   var sh = getSheet_();
   var last = sh.getLastRow();
   if (last < 2) return [];
-  var vals = sh.getRange(2, 1, last - 1, 1).getValues();
+  var vals = sh.getRange(2, 1, last - 1, COLS).getValues();
   var out = [];
   for (var i = 0; i < vals.length; i++) {
     var n = String(vals[i][0]).trim();
-    if (n) out.push(n);
+    if (n && !String(vals[i][9] || '').trim()) out.push(n);   // J열(보관)이 비어 있는 이름만
   }
   out.sort();
   return out;
@@ -271,6 +379,7 @@ function addCompletion_(name, date, pin) {
     checkPin_(d, name, pin);
     // 회독 기록 = '시작일~완독일' (시작일 없으면 완독일만)
     d.completions.push(d.roundStart ? (d.roundStart + '~' + date) : date);
+    sortCompletions_(d.completions);
     writeRow_(sh, d, name);
     return { ok: true, completions: d.completions };
   });
