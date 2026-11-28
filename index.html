@@ -97,6 +97,14 @@
   .bar>span::after{content:'';position:absolute;top:0;bottom:0;width:40px;left:-40px;
        background:radial-gradient(ellipse at center,rgba(255,255,255,.65),rgba(255,255,255,0) 70%);
        animation:glint 3.2s ease-in-out infinite;}
+  .bar-wrap{position:relative;}
+  .bar-fx{position:absolute;top:5px;left:0;width:34px;height:34px;margin:-17px 0 0 -17px;z-index:2;border-radius:50%;pointer-events:none;opacity:0;
+       background:radial-gradient(circle,rgba(255,255,255,.95) 0 18%,rgba(143,227,245,.85) 32%,rgba(56,182,224,.35) 55%,rgba(56,182,224,0) 72%);}
+  .bar-fx::after{content:'';position:absolute;inset:6px;border-radius:50%;border:2px solid rgba(143,227,245,.9);opacity:0;}
+  .bar-fx.go{animation:barBurst .9s ease-out;} .bar-fx.go::after{animation:barRing .9s ease-out;}
+  @keyframes barBurst{0%{opacity:0;transform:scale(.3)}18%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.6)}}
+  @keyframes barRing{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.4)}}
+  #fill.pop{filter:brightness(1.25) saturate(1.2);box-shadow:0 0 12px rgba(143,227,245,.9);}
   @keyframes sea{from{background-position:0% 0}to{background-position:200% 0}}
   @keyframes ripple{from{background-position:0 0}to{background-position:44px 0}}
   @keyframes glint{0%{left:-40px;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:100%;opacity:0}}
@@ -288,7 +296,7 @@
     <div class="stat click" id="statCnt" data-it="cntT" title="읽기 현황 보기"><div class="v" id="cntV">0 / 1189</div><div class="k" data-i="cntK">읽은 장</div></div>
     <div class="stat click" id="statRound" data-it="roundT" title="완독 기록 보기"><div class="v" id="roundV">0독</div><div class="k" data-i="roundK">현재 완독</div></div>
   </div>
-  <div class="bar"><span id="fill"></span></div>
+  <div class="bar-wrap"><div class="bar"><span id="fill"></span></div><span id="barFx" class="bar-fx"></span></div>
 </div></div>
 
 <div class="wrap">
@@ -886,11 +894,22 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   }
 
   // ── 저장 + 완독 판정 ──
+  // ── 체크할 때 생명수 끝이 반짝 ──
+  function barGlow(){
+    if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    var bar=document.querySelector('.bar'), fx=document.getElementById('barFx'), fill=document.getElementById('fill'); if(!bar||!fx)return;
+    var done=Object.keys(checkedSet).length, ratio=flat.length?done/flat.length:0;
+    fx.style.left=(bar.clientWidth*ratio)+'px';                 // 최종 길이 끝 지점 (폭 애니메이션과 무관하게 정확히)
+    fx.classList.remove('go'); fill.classList.remove('pop'); void fx.offsetWidth;
+    fx.classList.add('go'); fill.classList.add('pop');
+    clearTimeout(fx._t); fx._t=setTimeout(function(){ fx.classList.remove('go'); fill.classList.remove('pop'); },1000);
+  }
   function commitChange(list,on,last){
     var before=Object.keys(checkedSet).length-(on?list.length:-list.length);
     var date=on?todayStr():'';
     if(on){ lastDate=date; if(last>=0)lastIndex=last; if(!roundStart)roundStart=date; }
     updateSummary();
+    if(on)barGlow();
     var name=curName, plan=curPlan;
     enqueue(function(){ return api({action:'setmany',name:name,indices:list.join(','),done:on,date:date,plan:plan,last:last}); })
       .then(function(res){ if(name===curName&&res&&res.lastDate!==undefined){lastDate=res.lastDate; if(res.roundStart)roundStart=res.roundStart; updateSummary();} })
