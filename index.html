@@ -42,7 +42,7 @@
   html{scroll-padding-top:env(safe-area-inset-top,0px);}
   body{font-family:'Noto Sans KR',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
        background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;
-       padding-bottom:calc(40px + env(safe-area-inset-bottom,0px));}
+       padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));}
   .wrap{max-width:860px;margin:0 auto;padding:0 14px;}
 
   header{background:var(--hdr-bg,var(--ink));color:var(--hdr-fg,var(--bg));border-bottom:1px solid var(--line);padding:14px 0;padding-top:calc(14px + env(safe-area-inset-top,0px));}
@@ -251,6 +251,16 @@
   .rec-note{margin-top:6px;font-size:11.5px;}
   .rec-lbl{display:block;text-align:left;font-size:12.5px;color:var(--muted);margin-top:8px;}
   .rec-lbl .name-modal{margin-top:4px;}
+  .fab-share{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:55;
+       width:50px;height:50px;border-radius:50%;padding:0;border:2px solid rgba(255,255,255,.85);color:#fff;font-size:22px;font-weight:700;line-height:1;
+       background:linear-gradient(135deg,#1679c2,#38b6e0 60%,#8fe3f5);box-shadow:0 6px 18px rgba(10,74,127,.35),0 0 0 0 rgba(56,182,224,.45);
+       opacity:0;transform:translateY(16px) scale(.8);pointer-events:none;transition:opacity .25s,transform .25s;}
+  .fab-share.show{opacity:1;transform:none;pointer-events:auto;}
+  .fab-share:active{transform:scale(.93);}
+  body.fab-on .toast{bottom:calc(82px + env(safe-area-inset-bottom,0px));}
+  .toast.act{display:flex;align-items:center;gap:10px;padding:7px 8px 7px 16px;max-width:calc(100vw - 24px);}
+  .toast.act>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  button.toast-btn{padding:5px 12px;border-radius:14px;font-size:12.5px;background:linear-gradient(90deg,#1679c2,#38b6e0);color:#fff;border:none;white-space:nowrap;}
   .status{text-align:center;font-size:12.5px;color:var(--muted);padding:26px;}
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(80px);
        background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:all .25s;z-index:60;}
@@ -306,6 +316,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<button id="fabShare" class="fab-share" data-it="fabT" data-ia="fabT" title="진도 공유" aria-label="진도 공유">↗</button>
 <div class="modal-bg" id="modalBg"><div class="modal"><h3 id="modalTitle"></h3><div class="modal-body" id="modalBody"></div><div class="modal-btns" id="modalBtns"></div></div></div>
 
 <script>
@@ -344,6 +355,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   Object.assign(I18N,{"newUser": ["신규사용자", "New reader"], "newUserT": ["신규 사용자 등록", "Add a new reader"], "newUserPh": ["이름 입력", "Enter a name"], "dupName": ["이미 있는 이름입니다. 다른 이름을 입력하세요", "That name is already taken. Please choose another."], "pickT": ["참여자 선택", "Select reader"], "searchPh": ["이름 검색 (초성도 가능: ㄱㅇㅂ)", "Search names"], "noMatch": ["검색 결과가 없습니다", "No matching names"], "nPeople": ["{0}명", "{0} readers"]});
   Object.assign(I18N,{"manage": ["⚙ 내 정보 관리", "⚙ Manage my profile"], "manageT": ["내 정보 관리 · {0}", "Manage · {0}"], "mRename": ["이름 변경", "Change name"], "mPin": ["PIN 변경", "Change PIN"], "mDel": ["이름 삭제", "Delete name"], "curPinMsg": ["확인을 위해 현재 PIN을 입력하세요.", "Enter your current PIN to confirm."], "newNameT": ["새 이름", "New name"], "renamed": ["이름을 \"{0}\"(으)로 바꿨습니다", "Name changed to \"{0}\""], "sameName": ["지금 이름과 같습니다", "That is your current name"], "newPinT": ["새 PIN 정하기", "Set a new PIN"], "pinChanged": ["PIN을 바꿨습니다", "PIN changed"], "delT": ["이름 삭제", "Delete name"], "delMsg": ["목록에서 \"{0}\" 이름을 지웁니다. 기록은 안전하게 보관되며, 필요하면 관리자가 복구할 수 있습니다.", "\"{0}\" will be removed from the list. Records are kept safely and can be restored by the admin."], "delType": ["확인을 위해 이름 \"{0}\"을(를) 똑같이 입력하세요.", "Type \"{0}\" exactly to confirm."], "delMismatch": ["이름이 일치하지 않습니다", "The name does not match"], "deleted": ["\"{0}\" 이름을 목록에서 지웠습니다", "\"{0}\" has been removed"], "mFail": ["처리 실패: {0}", "Failed: {0}"], "NAME_EXISTS": ["이미 있는 이름입니다. 다른 이름을 입력하세요", "That name is already taken. Please choose another."]});
   Object.assign(I18N,{"manualAdd": ["＋ 완독 기록 직접 추가", "＋ Add a record manually"], "manualT": ["완독 기록 직접 추가", "Add a completion record"], "startDate": ["시작일", "Start date"], "endDate": ["완독일", "Finish date"], "manualBadge": ["직접", "manual"], "BAD_DATES": ["날짜를 확인하세요 (시작일 ≤ 완독일 ≤ 오늘)", "Check the dates (start ≤ finish ≤ today)"], "manualAdded": ["완독 기록을 추가했습니다", "Record added"], "delRecQ": ["이 완독 기록을 삭제할까요?", "Delete this record?"], "delRec": ["삭제", "Delete"], "recDeleted": ["완독 기록을 삭제했습니다", "Record deleted"], "manualNote": ["＊ 직접 입력한 기록만 삭제할 수 있습니다.", "＊ Only manually added records can be deleted."], "NOT_MANUAL": ["앱에서 완독한 기록은 삭제할 수 없습니다", "Records completed in the app cannot be deleted"]});
+  Object.assign(I18N,{"fabT": ["진도 공유", "Share progress"], "firstToday": ["오늘 첫 읽기 · {0} {1}장", "First reading today · {0} {1}"]});
   // ── 한/영 표시 ──
   var LANG=(function(){ try{ var v=localStorage.getItem('bibleCheckLang'); if(v==='ko'||v==='en')return v; }catch(e){}
     return /^ko/i.test(navigator.language||'ko')?'ko':'en'; })();
@@ -422,7 +434,13 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   var queue=Promise.resolve();
   function enqueue(fn){ var p=queue.then(fn); queue=p.catch(function(){}); return p; }
 
-  function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show');},1800);}
+  function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.remove('act');t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show');},1800);}
+  function toastAction(m,label,fn){
+    var el=document.getElementById('toast'); el.innerHTML='<span></span><button class="toast-btn"></button>';
+    el.firstChild.textContent=m; var b=el.lastChild; b.textContent=label;
+    b.addEventListener('click',function(){ el.classList.remove('show'); fn(); });
+    el.classList.add('show','act'); clearTimeout(el._h); el._h=setTimeout(function(){ el.classList.remove('show','act'); },5000);
+  }
   function todayStr(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
   function daysSince(s){if(!s)return null;var p=String(s).slice(0,10).split('-');if(p.length!==3)return null;var t=new Date(+p[0],+p[1]-1,+p[2]),n=new Date();n.setHours(0,0,0,0);t.setHours(0,0,0,0);var r=Math.round((n-t)/86400000);return isNaN(r)?null:r;}
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -657,6 +675,11 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     document.getElementById('shareBtn').addEventListener('click',shareProgress);
     document.getElementById('guideBtn').addEventListener('click',showGuide);
     document.getElementById('statCnt').addEventListener('click',showStats);
+    var fab=document.getElementById('fabShare'); fab.addEventListener('click',shareProgress);
+    if('IntersectionObserver' in window){
+      new IntersectionObserver(function(en){ var hide=en[0].isIntersecting; fab.classList.toggle('show',!hide); document.body.classList.toggle('fab-on',!hide); })
+        .observe(document.getElementById('shareBtn'));
+    }else{ fab.classList.add('show'); document.body.classList.add('fab-on'); }
     document.getElementById('langBtn').addEventListener('click',function(){ setLang(LANG==='en'?'ko':'en'); toast(LANG==='en'?'English':'한국어'); });
   }
 
@@ -907,9 +930,18 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   function commitChange(list,on,last){
     var before=Object.keys(checkedSet).length-(on?list.length:-list.length);
     var date=on?todayStr():'';
+    var firstToday=on&&lastDate!==date;
     if(on){ lastDate=date; if(last>=0)lastIndex=last; if(!roundStart)roundStart=date; }
     updateSummary();
     if(on)barGlow();
+    if(firstToday){
+      var key='bibleCheckShareAsk|'+curName, askedOn=''; try{ askedOn=localStorage.getItem(key)||''; }catch(e){}
+      if(askedOn!==date){
+        try{ localStorage.setItem(key,date); }catch(e){}
+        var gi=last>=0?last:list[list.length-1], f=flat[gi];
+        setTimeout(function(){ toastAction(t('firstToday',bn(f.bi),f.ch),'↗ '+t('share'),shareProgress); },350);
+      }
+    }
     var name=curName, plan=curPlan;
     enqueue(function(){ return api({action:'setmany',name:name,indices:list.join(','),done:on,date:date,plan:plan,last:last}); })
       .then(function(res){ if(name===curName&&res&&res.lastDate!==undefined){lastDate=res.lastDate; if(res.roundStart)roundStart=res.roundStart; updateSummary();} })

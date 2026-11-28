@@ -1,7 +1,7 @@
 // 1426 성경통독 service worker (youngbaekim.github.io/bible-check/)
 // VERSION은 deploy.ps1이 배포할 때마다 자동으로 바꿉니다.
 // 같은 주소의 다른 앱(bible, devotion 등)과 저장공간을 함께 쓰므로 'bcheck-'로 시작하는 것만 만들고 지웁니다.
-const VERSION = '20261128-204050';
+const VERSION = '20261128-204606';
 const SHELL = 'bcheck-shell-' + VERSION;
 const BYPASS = ['script.google.com', 'script.googleusercontent.com'];   // 기록 저장 서버는 항상 네트워크
 
