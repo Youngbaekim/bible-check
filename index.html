@@ -39,7 +39,9 @@
   }
   .theme-btn{background:var(--line);color:var(--ink);font-size:17px;line-height:1;padding:6px 9px;}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-  html{scroll-padding-top:env(safe-area-inset-top,0px);}
+  /* 안드로이드 크롬: 맨 위·아래에서 당길 때 튕김(당겨서 새로고침) 방지, 가로 넘침 차단 */
+  html{scroll-padding-top:env(safe-area-inset-top,0px);overscroll-behavior-y:none;overflow-x:clip;}
+  body{overscroll-behavior-y:none;}
   body{font-family:'Noto Sans KR',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
        background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;
        padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));}
@@ -97,13 +99,15 @@
   .bar>span::after{content:'';position:absolute;top:0;bottom:0;width:40px;left:-40px;
        background:radial-gradient(ellipse at center,rgba(255,255,255,.65),rgba(255,255,255,0) 70%);
        animation:glint 3.2s ease-in-out infinite;}
-  .bar-wrap{position:relative;}
-  .bar-fx{position:absolute;top:5px;left:0;width:34px;height:34px;margin:-17px 0 0 -17px;z-index:2;border-radius:50%;pointer-events:none;opacity:0;
-       background:radial-gradient(circle,rgba(255,255,255,.95) 0 18%,rgba(143,227,245,.85) 32%,rgba(56,182,224,.35) 55%,rgba(56,182,224,0) 72%);}
-  .bar-fx::after{content:'';position:absolute;inset:6px;border-radius:50%;border:2px solid rgba(143,227,245,.9);opacity:0;}
+  /* 빛망울은 진행바 띠(위 5px 여유~바 아래끝) 안에서만 보이게: 아래 책 제목·위 현황 칸을 덮지 않고, 화면 밖으로도 나가지 않음 */
+  .bar-wrap{position:relative;overflow:hidden;padding:5px 0 0;margin-top:4px;}
+  .bar-wrap>.bar{margin-top:0;}
+  .bar-fx{position:absolute;top:10px;left:0;width:46px;height:20px;margin:-10px 0 0 -23px;z-index:2;border-radius:50%;pointer-events:none;opacity:0;
+       background:radial-gradient(ellipse at center,rgba(255,255,255,.95) 0 16%,rgba(143,227,245,.85) 34%,rgba(56,182,224,.35) 58%,rgba(56,182,224,0) 74%);}
+  .bar-fx::after{content:'';position:absolute;inset:3px 8px;border-radius:50%;border:2px solid rgba(143,227,245,.9);opacity:0;}
   .bar-fx.go{animation:barBurst .9s ease-out;} .bar-fx.go::after{animation:barRing .9s ease-out;}
-  @keyframes barBurst{0%{opacity:0;transform:scale(.3)}18%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.6)}}
-  @keyframes barRing{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.4)}}
+  @keyframes barBurst{0%{opacity:0;transform:scale(.4,.6)}18%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.5,1)}}
+  @keyframes barRing{0%{opacity:.9;transform:scale(.4,.6)}100%{opacity:0;transform:scaleX(2.6)}}
   #fill.pop{filter:brightness(1.25) saturate(1.2);box-shadow:0 0 12px rgba(143,227,245,.9);}
   @keyframes sea{from{background-position:0% 0}to{background-position:200% 0}}
   @keyframes ripple{from{background-position:0 0}to{background-position:44px 0}}
@@ -261,6 +265,9 @@
   .toast.act{display:flex;align-items:center;gap:10px;padding:7px 8px 7px 16px;max-width:calc(100vw - 24px);}
   .toast.act>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
   button.toast-btn{padding:5px 12px;border-radius:14px;font-size:12.5px;background:linear-gradient(90deg,#1679c2,#38b6e0);color:#fff;border:none;white-space:nowrap;}
+  .guide .g-set{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:14px;padding:8px 10px;border-radius:8px;background:var(--row-alt);border:1px solid var(--line);}
+  .guide .g-set label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;}
+  .guide .g-set input{width:16px;height:16px;accent-color:#1679c2;}
   .status{text-align:center;font-size:12.5px;color:var(--muted);padding:26px;}
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(80px);
        background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:all .25s;z-index:60;}
@@ -356,6 +363,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   Object.assign(I18N,{"manage": ["⚙ 내 정보 관리", "⚙ Manage my profile"], "manageT": ["내 정보 관리 · {0}", "Manage · {0}"], "mRename": ["이름 변경", "Change name"], "mPin": ["PIN 변경", "Change PIN"], "mDel": ["이름 삭제", "Delete name"], "curPinMsg": ["확인을 위해 현재 PIN을 입력하세요.", "Enter your current PIN to confirm."], "newNameT": ["새 이름", "New name"], "renamed": ["이름을 \"{0}\"(으)로 바꿨습니다", "Name changed to \"{0}\""], "sameName": ["지금 이름과 같습니다", "That is your current name"], "newPinT": ["새 PIN 정하기", "Set a new PIN"], "pinChanged": ["PIN을 바꿨습니다", "PIN changed"], "delT": ["이름 삭제", "Delete name"], "delMsg": ["목록에서 \"{0}\" 이름을 지웁니다. 기록은 안전하게 보관되며, 필요하면 관리자가 복구할 수 있습니다.", "\"{0}\" will be removed from the list. Records are kept safely and can be restored by the admin."], "delType": ["확인을 위해 이름 \"{0}\"을(를) 똑같이 입력하세요.", "Type \"{0}\" exactly to confirm."], "delMismatch": ["이름이 일치하지 않습니다", "The name does not match"], "deleted": ["\"{0}\" 이름을 목록에서 지웠습니다", "\"{0}\" has been removed"], "mFail": ["처리 실패: {0}", "Failed: {0}"], "NAME_EXISTS": ["이미 있는 이름입니다. 다른 이름을 입력하세요", "That name is already taken. Please choose another."]});
   Object.assign(I18N,{"manualAdd": ["＋ 완독 기록 직접 추가", "＋ Add a record manually"], "manualT": ["완독 기록 직접 추가", "Add a completion record"], "startDate": ["시작일", "Start date"], "endDate": ["완독일", "Finish date"], "manualBadge": ["직접", "manual"], "BAD_DATES": ["날짜를 확인하세요 (시작일 ≤ 완독일 ≤ 오늘)", "Check the dates (start ≤ finish ≤ today)"], "manualAdded": ["완독 기록을 추가했습니다", "Record added"], "delRecQ": ["이 완독 기록을 삭제할까요?", "Delete this record?"], "delRec": ["삭제", "Delete"], "recDeleted": ["완독 기록을 삭제했습니다", "Record deleted"], "manualNote": ["＊ 직접 입력한 기록만 삭제할 수 있습니다.", "＊ Only manually added records can be deleted."], "NOT_MANUAL": ["앱에서 완독한 기록은 삭제할 수 없습니다", "Records completed in the app cannot be deleted"]});
   Object.assign(I18N,{"fabT": ["진도 공유", "Share progress"], "firstToday": ["오늘 첫 읽기 · {0} {1}장", "First reading today · {0} {1}"]});
+  Object.assign(I18N,{"setH": ["소리·진동", "Sound & haptics"], "optSfx": ["효과음", "Sound effects"], "optHap": ["진동", "Haptics"], "hapNote": ["아이폰은 브라우저에서 진동을 지원하지 않습니다.", "iPhone browsers do not support vibration."]});
   // ── 한/영 표시 ──
   var LANG=(function(){ try{ var v=localStorage.getItem('bibleCheckLang'); if(v==='ko'||v==='en')return v; }catch(e){}
     return /^ko/i.test(navigator.language||'ko')?'ko':'en'; })();
@@ -855,6 +863,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     if(drag.on)checkedSet[gi]=true; else delete checkedSet[gi];
     chip.classList.toggle('on',drag.on);
     drag.changed.push(gi); if(drag.on)drag.last=gi;
+    tick(drag.on);
     updateSummary();
   }
   function startDrag(chip){
@@ -917,6 +926,75 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   }
 
   // ── 저장 + 완독 판정 ──
+  // ── 효과음 · 햅틱 ──
+  //  · 장 체크: 물방울 같은 미세한 '톡' + 짧은 진동
+  //  · 한 권 완독: 2초가량 맑은 종소리 화음(잔향 포함)
+  var SFX={on:true,hap:true,ctx:null,rev:null,last:0};
+  try{ SFX.on=localStorage.getItem('bibleCheckSfx')!=='0'; SFX.hap=localStorage.getItem('bibleCheckHaptic')!=='0'; }catch(e){}
+  function actx(){
+    if(!SFX.on)return null;
+    var C=window.AudioContext||window.webkitAudioContext; if(!C)return null;
+    try{ if(!SFX.ctx)SFX.ctx=new C(); if(SFX.ctx.state==='suspended')SFX.ctx.resume(); }catch(e){ return null; }
+    return SFX.ctx;
+  }
+  function buzz(p){ if(SFX.hap&&navigator.vibrate){ try{ navigator.vibrate(p); }catch(e){} } }
+  function tick(on){
+    var now=Date.now(); if(now-SFX.last<35)return; SFX.last=now;      // 드래그로 빠르게 지날 때 과하지 않게
+    var c=actx();
+    if(c){
+      var t0=c.currentTime, o=c.createOscillator(), g=c.createGain();
+      o.type='sine';
+      o.frequency.setValueAtTime(on?1320:760,t0);
+      o.frequency.exponentialRampToValueAtTime(on?660:430,t0+0.045);
+      g.gain.setValueAtTime(0.0001,t0);
+      g.gain.exponentialRampToValueAtTime(on?0.08:0.05,t0+0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+0.075);
+      o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0+0.09);
+    }
+    buzz(on?9:5);
+  }
+  function reverb(c){
+    if(SFX.rev)return SFX.rev;
+    var len=Math.floor(c.sampleRate*2.4), buf=c.createBuffer(2,len,c.sampleRate);
+    for(var ch=0;ch<2;ch++){ var d=buf.getChannelData(ch); for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2); }
+    var cv=c.createConvolver(); cv.buffer=buf; var wet=c.createGain(); wet.gain.value=0.38; cv.connect(wet); wet.connect(c.destination);
+    SFX.rev=cv; return cv;
+  }
+  function mystic(){
+    var c=actx();
+    buzz([14,70,14,70,34]);
+    if(!c)return;
+    var t0=c.currentTime+0.03, rv=reverb(c), bus=c.createGain(); bus.gain.value=0.55; bus.connect(c.destination); bus.connect(rv);
+    // 맑은 종소리 아르페지오 (C·E·G·B·D·G, 위로 번져 오르는 느낌)
+    [523.25,659.25,783.99,987.77,1174.66,1567.98].forEach(function(f,i){
+      var st=t0+i*0.12;
+      [[f,'sine',0.11],[f*2.01,'sine',0.025],[f*0.999,'triangle',0.04]].forEach(function(v){
+        var o=c.createOscillator(), g=c.createGain(); o.type=v[1]; o.frequency.value=v[0];
+        g.gain.setValueAtTime(0.0001,st); g.gain.exponentialRampToValueAtTime(v[2],st+0.015); g.gain.exponentialRampToValueAtTime(0.0001,st+1.6);
+        o.connect(g); g.connect(bus); o.start(st); o.stop(st+1.7);
+      });
+    });
+    // 낮게 깔리는 화음 (부드럽게 차올랐다 사라짐)
+    [261.63,392.0].forEach(function(f){
+      var o=c.createOscillator(), g=c.createGain(); o.type='sine'; o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.045,t0+0.45); g.gain.exponentialRampToValueAtTime(0.0001,t0+2.1);
+      o.connect(g); g.connect(bus); o.start(t0); o.stop(t0+2.2);
+    });
+  }
+  function bookDoneCheck(list){
+    // 이번 체크로 '새로' 다 채운 책이 있으면 신비한 소리 + 제목 반짝
+    var touched={}, hit=-1;
+    list.forEach(function(g){ var b=flat[g].bi; touched[b]=(touched[b]||0)+1; });
+    for(var b in touched){
+      var bi=+b, c=BIBLE.books[bi].c, n=0;
+      for(var k=bookStart[bi];k<bookStart[bi]+c;k++)if(checkedSet[k])n++;
+      if(n===c&&n-touched[b]<c)hit=bi;
+    }
+    if(hit<0)return;
+    setTimeout(mystic,120);
+    var hdr=document.querySelector('#book-'+hit+' .book-hdr'); if(hdr)pulse([hdr]);
+  }
+
   // ── 체크할 때 생명수 끝이 반짝 ──
   function barGlow(){
     if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -933,7 +1011,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     var firstToday=on&&lastDate!==date;
     if(on){ lastDate=date; if(last>=0)lastIndex=last; if(!roundStart)roundStart=date; }
     updateSummary();
-    if(on)barGlow();
+    if(on){ barGlow(); bookDoneCheck(list); }
     if(firstToday){
       var key='bibleCheckShareAsk|'+curName, askedOn=''; try{ askedOn=localStorage.getItem(key)||''; }catch(e){}
       if(askedOn!==date){
@@ -1090,9 +1168,18 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     +'<li><b>↗ 공유</b>: 오늘 읽은 곳과 진도를 소그룹 단톡방에 보낼 문구로 만들어 줍니다.</li>'
     +'<li><b>⤓ 설치</b>: 홈 화면에 앱으로 설치합니다. <b>🌙/☀️</b>는 화면 밝기 모드, <b>EN/KO</b>는 표시 언어를 바꿉니다.</li></ul>'
     ))
+    +'<div class="g-set"><b>'+t('setH')+'</b>'
+    +'<label><input type="checkbox" id="optSfx"'+(SFX.on?' checked':'')+'> '+t('optSfx')+'</label>'
+    +'<label><input type="checkbox" id="optHap"'+(SFX.hap?' checked':'')+'> '+t('optHap')+'</label></div>'
+    +(/iPhone|iPad|iPod/i.test(navigator.userAgent)?'<p class="muted" style="margin:2px 0 0;font-size:11.5px">'+t('hapNote')+'</p>':'')
     +'<p class="g-copy">'+(LANG==='en'?'Created by Youngbae Kim (김영배) · © 2026':'제작 및 저작권 © 2026 Youngbae Kim (김영배)')+'<br>All rights reserved.</p>'
     +'</div>';
     modal(t('guideTitle'),h,[{label:t('close'),value:null}],'water');
+    setTimeout(function(){
+      var a=document.getElementById('optSfx'), b=document.getElementById('optHap');
+      if(a)a.addEventListener('change',function(){ SFX.on=a.checked; try{ localStorage.setItem('bibleCheckSfx',a.checked?'1':'0'); }catch(e){} if(a.checked)tick(true); });
+      if(b)b.addEventListener('change',function(){ SFX.hap=b.checked; try{ localStorage.setItem('bibleCheckHaptic',b.checked?'1':'0'); }catch(e){} if(b.checked)buzz(12); });
+    },0);
   }
 
   // ── 진도 공유 (소그룹 단톡방용 문구) ──
