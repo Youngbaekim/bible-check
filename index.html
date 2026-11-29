@@ -268,6 +268,17 @@
   .guide .g-set{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:14px;padding:8px 10px;border-radius:8px;background:var(--row-alt);border:1px solid var(--line);}
   .guide .g-set label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;}
   .guide .g-set input{width:16px;height:16px;accent-color:#1679c2;}
+  .install-nudge{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:58;max-width:560px;margin:0 auto;
+       display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--card);color:var(--ink);
+       border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:13px;line-height:1.45;
+       opacity:0;transform:translateY(24px);pointer-events:none;transition:opacity .3s,transform .3s;}
+  .install-nudge.show{opacity:1;transform:none;pointer-events:auto;}
+  .install-nudge .nd-msg{flex:1;min-width:0;word-break:keep-all;}
+  .install-nudge .nd-acts{display:flex;flex-direction:column;gap:5px;flex:0 0 auto;}
+  .install-nudge button{padding:6px 12px;font-size:12.5px;white-space:nowrap;}
+  .install-nudge .nd-go{background:linear-gradient(90deg,#1679c2,#38b6e0);color:#fff;}
+  body.nudge-on .fab-share{bottom:calc(var(--nudgeH,70px) + 26px + env(safe-area-inset-bottom,0px));}
+  body.nudge-on .toast{bottom:calc(var(--nudgeH,70px) + 86px + env(safe-area-inset-bottom,0px));}
   .status{text-align:center;font-size:12.5px;color:var(--muted);padding:26px;}
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(80px);
        background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:all .25s;z-index:60;}
@@ -323,6 +334,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div id="installNudge" class="install-nudge" role="dialog"><span class="nd-msg"></span><span class="nd-acts"><button class="nd-go"></button><button class="nd-later ghost"></button></span></div>
 <button id="fabShare" class="fab-share" data-it="fabT" data-ia="fabT" title="진도 공유" aria-label="진도 공유">↗</button>
 <div class="modal-bg" id="modalBg"><div class="modal"><h3 id="modalTitle"></h3><div class="modal-body" id="modalBody"></div><div class="modal-btns" id="modalBtns"></div></div></div>
 
@@ -364,6 +376,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   Object.assign(I18N,{"manualAdd": ["＋ 완독 기록 직접 추가", "＋ Add a record manually"], "manualT": ["완독 기록 직접 추가", "Add a completion record"], "startDate": ["시작일", "Start date"], "endDate": ["완독일", "Finish date"], "manualBadge": ["직접", "manual"], "BAD_DATES": ["날짜를 확인하세요 (시작일 ≤ 완독일 ≤ 오늘)", "Check the dates (start ≤ finish ≤ today)"], "manualAdded": ["완독 기록을 추가했습니다", "Record added"], "delRecQ": ["이 완독 기록을 삭제할까요?", "Delete this record?"], "delRec": ["삭제", "Delete"], "recDeleted": ["완독 기록을 삭제했습니다", "Record deleted"], "manualNote": ["＊ 직접 입력한 기록만 삭제할 수 있습니다.", "＊ Only manually added records can be deleted."], "NOT_MANUAL": ["앱에서 완독한 기록은 삭제할 수 없습니다", "Records completed in the app cannot be deleted"]});
   Object.assign(I18N,{"fabT": ["진도 공유", "Share progress"], "firstToday": ["오늘 첫 읽기 · {0} {1}장", "First reading today · {0} {1}"]});
   Object.assign(I18N,{"setH": ["소리·진동", "Sound & haptics"], "optSfx": ["효과음", "Sound effects"], "optHap": ["진동", "Haptics"], "hapNote": ["아이폰은 브라우저에서 진동을 지원하지 않습니다.", "iPhone browsers do not support vibration."]});
+  Object.assign(I18N,{"nudgeMsg": ["📲 앱으로 설치하면 주소창 없이 더 편하게 읽을 수 있어요", "📲 Install the app for a cleaner, full-screen reading experience"], "later": ["나중에", "Later"]});
   // ── 한/영 표시 ──
   var LANG=(function(){ try{ var v=localStorage.getItem('bibleCheckLang'); if(v==='ko'||v==='en')return v; }catch(e){}
     return /^ko/i.test(navigator.language||'ko')?'ko':'en'; })();
@@ -1011,7 +1024,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     var firstToday=on&&lastDate!==date;
     if(on){ lastDate=date; if(last>=0)lastIndex=last; if(!roundStart)roundStart=date; }
     updateSummary();
-    if(on){ barGlow(); bookDoneCheck(list); }
+    if(on){ barGlow(); bookDoneCheck(list); setTimeout(function(){ INSTALL.nudge(); },3000); }
     if(firstToday){
       var key='bibleCheckShareAsk|'+curName, askedOn=''; try{ askedOn=localStorage.getItem(key)||''; }catch(e){}
       if(askedOn!==date){
@@ -1325,16 +1338,16 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     else{el.textContent=t('daysAgo',ds);if(ds>=3)box.classList.add('alert');}
   }
 
-  // ── 앱 설치(PWA) ──
+  // ── 앱 설치(PWA) + 설치 권유 안내 ──
+  var INSTALL={can:function(){return false;},go:function(){},nudge:function(){}};
   (function(){
     var btn=document.getElementById('installBtn'), deferred=null;
     var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
     var ua=navigator.userAgent, isIOS=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&'ontouchend' in document);
-    if(standalone)return;                               // 이미 앱으로 실행 중이면 버튼 숨김
-    window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferred=e; btn.hidden=false; });
-    window.addEventListener('appinstalled',function(){ btn.hidden=true; toast(t('installed')); });
-    if(isIOS||IS_KAKAO)btn.hidden=false;               // iOS·카카오톡은 안내창으로
-    btn.addEventListener('click',function(){
+    if(standalone)return;                               // 이미 앱으로 실행 중이면 버튼·안내 모두 숨김
+    var SNOOZE='bibleCheckInstallSnooze', VISITS='bibleCheckVisits', shown=false;
+    function go(){
+      hideNudge();
       if(deferred){ deferred.prompt(); deferred.userChoice.finally(function(){ deferred=null; }); return; }
       if(IS_KAKAO){
         modal(t('installTitle'),t('kakaoInstall'),
@@ -1343,12 +1356,36 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
         });
         return;
       }
-      if(isIOS){
-        modal(t('iosTitle'),t('iosMsg'),[{label:t('ok'),value:null}]);
-        return;
-      }
+      if(isIOS){ modal(t('iosTitle'),t('iosMsg'),[{label:t('ok'),value:null}]); return; }
       modal(t('installTitle'),t('otherMsg'),[{label:t('ok'),value:null}]);
+    }
+    function can(){ return !!deferred||isIOS||IS_KAKAO; }
+    function snoozed(){ try{ return Date.now()<(+localStorage.getItem(SNOOZE)||0); }catch(e){ return false; } }
+    function hideNudge(){ var n=document.getElementById('installNudge'); if(n)n.classList.remove('show'); document.body.classList.remove('nudge-on'); }
+    function nudge(){
+      if(shown||!can()||snoozed())return;
+      shown=true;
+      var n=document.getElementById('installNudge');
+      n.querySelector('.nd-msg').textContent=t('nudgeMsg');
+      n.querySelector('.nd-go').textContent='⤓ '+t('install');
+      n.querySelector('.nd-later').textContent=t('later');
+      n.classList.add('show'); document.body.classList.add('nudge-on');
+      document.documentElement.style.setProperty('--nudgeH',n.offsetHeight+'px');   // 공유 버튼·알림을 안내 위로
+    }
+    document.querySelector('#installNudge .nd-go').addEventListener('click',go);
+    document.querySelector('#installNudge .nd-later').addEventListener('click',function(){
+      try{ localStorage.setItem(SNOOZE,String(Date.now()+7*86400000)); }catch(e){}   // 7일간 다시 묻지 않음
+      hideNudge();
     });
+    window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferred=e; btn.hidden=false; maybeVisit(); });
+    window.addEventListener('appinstalled',function(){ btn.hidden=true; hideNudge(); toast(t('installed')); });
+    if(isIOS||IS_KAKAO)btn.hidden=false;
+    btn.addEventListener('click',go);
+    // 방문 횟수: 두 번째 방문부터 안내 (설치 가능 상태가 확인된 뒤)
+    var visits=0; try{ visits=(+localStorage.getItem(VISITS)||0)+1; localStorage.setItem(VISITS,String(visits)); }catch(e){}
+    function maybeVisit(){ if(visits>=2)setTimeout(nudge,2500); }
+    if(isIOS||IS_KAKAO)maybeVisit();
+    INSTALL={can:can,go:go,nudge:nudge};
   })();
   if('serviceWorker' in navigator && location.protocol==='https:'){
     window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
