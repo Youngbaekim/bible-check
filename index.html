@@ -279,6 +279,38 @@
   .install-nudge .nd-go{background:linear-gradient(90deg,#1679c2,#38b6e0);color:#fff;}
   body.nudge-on .fab-share{bottom:calc(var(--nudgeH,70px) + 26px + env(safe-area-inset-bottom,0px));}
   body.nudge-on .toast{bottom:calc(var(--nudgeH,70px) + 86px + env(safe-area-inset-bottom,0px));}
+  .admin-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding:7px 10px;border-radius:10px;
+       background:linear-gradient(90deg,#3b2c5c,#5a3f86);color:#fff;font-size:12.5px;font-weight:600;}
+  .admin-bar[hidden]{display:none;}
+  .admin-bar .ab-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .admin-bar .ab-acts{display:flex;gap:6px;flex:0 0 auto;}
+  .admin-bar button{padding:4px 10px;font-size:12px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35);}
+  body.admin-view .chip{cursor:not-allowed;}
+  .modal.wide{max-width:640px;}
+  .adm{text-align:left;font-size:13px;} .adm-sum{margin:0 0 8px;font-weight:600;}
+  .adm-table{width:100%;border-collapse:collapse;}
+  .adm-table th{font-size:11.5px;color:var(--muted);font-weight:600;text-align:left;padding:5px 4px;border-bottom:1px solid var(--line);}
+  .adm-table td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:middle;}
+  .adm-table tr.adm-arch{opacity:.55;}
+  button.adm-name{padding:0;background:none;border:none;color:var(--sat);font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px;}
+  .adm-sub{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;}
+  .adm-bar{width:70px;height:7px;border-radius:4px;background:var(--line);overflow:hidden;}
+  .adm-bar>i{display:block;height:100%;background:linear-gradient(90deg,#1679c2,#38b6e0);}
+  .adm-late{color:var(--sun);font-weight:700;}
+  .adm-pin{display:inline-block;font-size:11px;padding:1px 6px;border-radius:4px;background:var(--line);}
+  .adm-pin.off{background:transparent;color:var(--sun);border:1px solid var(--line);}
+  button.adm-act{display:block;margin-top:4px;padding:2px 8px;font-size:11px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:6px;}
+  .adm-tip{margin-top:8px;font-size:11.5px;}
+  .adm-table td:nth-child(3),.adm-table th:nth-child(3){white-space:nowrap;}
+  body.admin-view #installNudge,body.admin-view #fabShare{display:none!important;}
+  body.admin-view #resetBtn{opacity:.35;}
+  @media (max-width:480px){
+    .adm{font-size:12px;} .adm-table td,.adm-table th{padding:6px 2px;}
+    .adm-table td:first-child .adm-sub{white-space:normal;word-break:keep-all;}
+    button.adm-name{font-size:13.5px;} .adm-bar{width:46px;}
+    .adm-pin{font-size:10.5px;padding:1px 4px;} button.adm-act{padding:2px 6px;font-size:10.5px;}
+  }
+  button.pick-admin{color:#5a3f86;font-weight:700;}
   .status{text-align:center;font-size:12.5px;color:var(--muted);padding:26px;}
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(80px);
        background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:all .25s;z-index:60;}
@@ -296,6 +328,7 @@
 </div></header>
 
 <div class="sticky"><div class="wrap">
+  <div id="adminBar" class="admin-bar" hidden><span class="ab-t"></span><span class="ab-acts"><button class="ab-list"></button><button class="ab-exit ghost"></button></span></div>
   <div class="controls">
     <div class="ctrl-row name-row">
       <label class="lbl" data-i="who">참여자</label>
@@ -368,6 +401,8 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
 </script>
 <script>const BIBLE={"books":[{"n":"창세기","c":50},{"n":"출애굽기","c":40},{"n":"레위기","c":27},{"n":"민수기","c":36},{"n":"신명기","c":34},{"n":"여호수아","c":24},{"n":"사사기","c":21},{"n":"룻기","c":4},{"n":"사무엘상","c":31},{"n":"사무엘하","c":24},{"n":"열왕기상","c":22},{"n":"열왕기하","c":25},{"n":"역대상","c":29},{"n":"역대하","c":36},{"n":"에스라","c":10},{"n":"느헤미야","c":13},{"n":"에스더","c":10},{"n":"욥기","c":42},{"n":"시편","c":150},{"n":"잠언","c":31},{"n":"전도서","c":12},{"n":"아가","c":8},{"n":"이사야","c":66},{"n":"예레미야","c":52},{"n":"예레미야애가","c":5},{"n":"에스겔","c":48},{"n":"다니엘","c":12},{"n":"호세아","c":14},{"n":"요엘","c":3},{"n":"아모스","c":9},{"n":"오바댜","c":1},{"n":"요나","c":4},{"n":"미가","c":7},{"n":"나훔","c":3},{"n":"하박국","c":3},{"n":"스바냐","c":3},{"n":"학개","c":2},{"n":"스가랴","c":14},{"n":"말라기","c":4},{"n":"마태복음","c":28},{"n":"마가복음","c":16},{"n":"누가복음","c":24},{"n":"요한복음","c":21},{"n":"사도행전","c":28},{"n":"로마서","c":16},{"n":"고린도전서","c":16},{"n":"고린도후서","c":13},{"n":"갈라디아서","c":6},{"n":"에베소서","c":6},{"n":"빌립보서","c":4},{"n":"골로새서","c":4},{"n":"데살로니가전서","c":5},{"n":"데살로니가후서","c":3},{"n":"디모데전서","c":6},{"n":"디모데후서","c":4},{"n":"디도서","c":3},{"n":"빌레몬서","c":1},{"n":"히브리서","c":13},{"n":"야고보서","c":5},{"n":"베드로전서","c":5},{"n":"베드로후서","c":3},{"n":"요한일서","c":5},{"n":"요한이서","c":1},{"n":"요한삼서","c":1},{"n":"유다서","c":1},{"n":"요한계시록","c":22}],"totalChapters":1189,"planDays":{"30":30,"90":90,"120":120,"180":180,"365":365},"segments":{"30":[0,36,71,104,133,165,205,243,282,310,343,382,422,467,525,555,630,668,723,771,811,848,902,947,971,994,1018,1047,1089,1139],"90":[0,14,26,36,46,59,71,82,94,104,115,124,133,143,154,165,180,193,205,216,229,243,254,269,282,292,301,310,321,332,343,353,366,382,397,410,422,438,452,467,480,505,525,541,547,555,582,600,630,642,654,668,688,707,723,743,756,771,785,797,811,824,836,848,859,879,902,923,938,947,955,963,971,979,985,994,1001,1008,1018,1027,1037,1047,1060,1074,1089,1103,1120,1139,1153,1170],"120":[0,10,21,28,36,43,52,62,71,79,87,96,104,113,119,125,133,141,149,156,165,176,185,196,205,213,221,231,243,252,261,271,282,290,297,303,310,318,327,336,343,349,360,370,382,394,404,413,422,432,445,455,467,476,496,511,525,539,544,549,555,580,591,610,630,639,648,656,668,684,698,712,723,738,750,760,771,781,793,801,811,821,830,839,848,856,868,884,902,917,933,941,947,954,959,966,971,976,982,987,994,999,1004,1010,1018,1026,1032,1039,1047,1057,1068,1077,1089,1100,1110,1124,1139,1149,1161,1176],"180":[0,7,14,21,26,31,36,41,46,52,59,65,71,77,82,87,94,99,104,110,115,119,124,128,133,139,143,149,154,158,165,172,180,185,193,198,205,211,216,221,229,235,243,250,254,261,269,276,282,287,292,297,301,305,310,315,321,327,332,339,343,347,353,360,366,373,382,390,397,404,410,417,422,427,438,445,452,459,467,473,480,496,505,515,525,537,541,545,547,550,555,567,582,591,600,614,630,636,642,648,654,660,668,680,688,698,707,716,723,732,743,750,756,764,771,777,785,793,797,803,811,817,824,830,836,842,848,853,859,868,879,889,902,911,923,933,938,942,947,952,955,959,963,967,971,975,979,982,985,990,994,997,1001,1004,1008,1012,1018,1023,1027,1032,1037,1042,1047,1054,1060,1068,1074,1080,1089,1096,1103,1110,1120,1129,1139,1145,1153,1161,1170,1180],"365":[0,4,7,10,14,18,21,24,25,28,30,32,35,38,41,43,45,48,51,55,58,61,64,67,70,73,76,78,80,84,86,89,92,95,98,101,103,105,108,111,114,116,118,120,122,124,126,128,131,133,137,139,143,144,147,149,151,154,157,159,162,165,169,173,177,181,182,185,189,193,196,198,202,205,208,210,213,216,219,221,224,229,231,234,238,242,246,250,252,254,256,260,264,268,270,274,279,281,284,286,289,292,293,296,298,300,303,304,306,309,311,313,317,319,322,326,328,331,334,337,339,342,344,345,347,350,354,357,361,364,367,371,374,378,383,387,391,395,398,401,405,407,411,413,417,420,422,425,427,432,438,442,445,448,452,455,458,463,466,469,472,475,478,486,494,498,504,510,514,518,523,529,535,537,540,541,543,545,546,548,550,551,559,565,569,579,583,589,593,597,602,608,616,621,626,631,634,637,640,643,646,649,651,654,657,661,665,669,675,680,684,689,693,698,703,708,712,716,720,723,727,732,738,743,747,750,752,756,760,763,768,771,774,777,780,784,789,793,795,796,800,802,806,810,813,817,819,823,826,829,832,835,837,841,844,847,849,852,854,857,861,864,871,877,881,886,891,898,903,908,913,919,925,930,934,936,939,941,942,945,948,950,952,954,955,957,959,962,963,966,967,969,971,973,974,976,978,980,982,983,985,987,990,992,994,995,997,998,1001,1003,1004,1006,1008,1009,1012,1015,1017,1020,1022,1025,1027,1028,1031,1033,1036,1038,1040,1043,1046,1049,1052,1055,1058,1062,1065,1069,1072,1076,1077,1081,1086,1090,1094,1097,1101,1104,1107,1111,1116,1121,1125,1130,1135,1140,1143,1145,1149,1153,1157,1162,1166,1170,1176,1181,1185]}};</script>
 <script>
+  var ADMIN={pw:'',viewing:'',prev:''};
+  try{ ADMIN.pw=sessionStorage.getItem('bibleCheckAdmin')||''; }catch(e){}
   var I18N={"app": ["1426 성경통독", "1426 Bible Reading"], "sub": ["창세기 1장 → 요한계시록 22장 · 전 1,189장", "Genesis 1 → Revelation 22 · 1,189 chapters"], "install": ["설치", "Install"], "installT": ["홈 화면에 앱으로 설치", "Install as an app on your home screen"], "share": ["공유", "Share"], "shareT": ["오늘 진도를 소그룹에 공유", "Share today's progress with your group"], "who": ["참여자", "Reader"], "newName": ["새 이름", "New name"], "add": ["추가", "Add"], "guide": ["안내", "Help"], "guideT": ["앱 사용 안내", "How to use this app"], "langT": ["English로 보기", "한국어로 보기"], "themeT": ["라이트/다크 모드 전환", "Toggle light / dark mode"], "plan": ["플랜", "Plan"], "perDay": ["(하루)", "(daily)"], "d30": ["30일", "30d"], "d90": ["90일", "90d"], "d120": ["120일", "120d"], "d180": ["180일", "180d"], "d365": ["365일", "365d"], "t30": ["2시간20분", "2h 20m"], "t90": ["약 47분", "~47 min"], "t120": ["약 35분", "~35 min"], "t180": ["약 23분", "~23 min"], "t365": ["약 12분", "~12 min"], "tabT": ["하루 낭독 {0} (전체 약 70시간 기준)", "About {0} of reading aloud per day (≈70 hours total)"], "resetT": ["새로 시작 (현재 읽기 기록 초기화)", "Start over (clear current progress)"], "lastT": ["오늘 읽을 Day로 이동", "Go to today's Day"], "pctT": ["마지막 체크 위치로 이동", "Go to your last checked chapter"], "roundT": ["완독 기록 보기", "View completion history"], "lastK": ["마지막 읽기", "Last read"], "cntK": ["읽은 장", "Chapters read"], "roundK": ["현재 완독", "Completed"], "start": ["시작: {0}", "Start: {0}"], "verse": ["\"여호와의 율법을 즐거워하여 그의 율법을 주야로 묵상하는도다 … 그가 하는 모든 일이 다 형통하리로다\" — 시편 1:2~3", "\"But his delight is in the law of the LORD; and in his law doth he meditate day and night … and whatsoever he doeth shall prosper.\" — Psalm 1:2–3 (KJV)"], "loading": ["불러오는 중…", "Loading…"], "footer": ["GitHub Pages + Google Apps Script · 길게 눌러(마우스는 누른 채) 끌면 여러 장을 한 번에 체크합니다", "GitHub Pages + Google Apps Script · Long-press (or hold the mouse) and drag to check several chapters at once"], "fmtErr": ["응답 형식 오류", "Invalid server response"], "noUrl": ["API_URL 미설정", "API_URL not set"], "connFail": ["저장 서버 연결 실패: {0}", "Could not reach the server: {0}"], "kakaoBlock": ["카카오톡 안에서는 연결이 막힐 수 있습니다.", "Connections may be blocked inside KakaoTalk."], "openBrowser": ["기본 브라우저로 열기", "Open in default browser"], "retry": ["다시 시도", "Try again"], "PIN_REQUIRED": ["PIN이 필요합니다", "PIN required"], "PIN_WRONG": ["PIN이 맞지 않습니다", "Incorrect PIN"], "PIN_SETUP": ["PIN을 먼저 설정하세요", "Please set a PIN first"], "PIN_EXISTS": ["이미 PIN이 설정된 이름입니다", "This name already has a PIN"], "pinEnterT": ["PIN 입력", "Enter PIN"], "pinSetT": ["PIN 정하기", "Set PIN"], "pinSetMsg": ["숫자 4자리 PIN을 정하세요.", "Choose a 4-digit PIN."], "pinOnce": ["처음 한 번만 정하면, 이 기기에서는 다시 묻지 않습니다.", "Set it once — this device won't ask again."], "pinEnterMsg": ["숫자 4자리 PIN을 입력하세요.", "Enter your 4-digit PIN."], "again": ["한 번 더", "Repeat"], "ok": ["확인", "OK"], "cancel": ["취소", "Cancel"], "need4": ["숫자 4자리를 입력하세요", "Please enter 4 digits"], "pinMismatch": ["두 번 입력한 PIN이 다릅니다", "The two PINs do not match"], "pinLocked": ["\"{0}\" 님의 기록은 PIN을 입력해야 볼 수 있습니다.", "Enter the PIN to view \"{0}\"’s progress."], "chooseName": ["— 이름 선택 —", "— Select a name —"], "addFirst": ["— 이름을 추가하세요 —", "— Add a name —"], "enterName": ["이름을 입력하세요", "Please enter a name"], "added": ["\"{0}\" 참여자가 추가되었습니다", "\"{0}\" has been added"], "nameExists": ["이미 있는 이름입니다. PIN을 입력하세요", "That name exists. Please enter its PIN"], "addFail": ["추가 실패: {0}", "Could not add: {0}"], "pinChecking": ["PIN 확인 중…", "Checking PIN…"], "pinSetting": ["PIN 설정 중…", "Setting PIN…"], "pinSaved": ["PIN이 설정되었습니다", "PIN saved"], "pinSetFail": ["PIN 설정 실패: {0}", "Could not set PIN: {0}"], "pickFirst": ["먼저 참여자 이름을 추가하거나 선택하세요.", "Add or select a reader first."], "openBookT": ["{0} 1장을 1426 성경에서 열기", "Open {0} 1 in 1426 Bible"], "openDayT": ["Day {0} · 1426 성경에서 열기", "Day {0} · open in 1426 Bible"], "opening": ["{0} {1}장을 1426 성경에서 엽니다", "Opening {0} {1} in 1426 Bible"], "noChecks": ["아직 체크한 장이 없습니다", "No chapters checked yet"], "selectReader": ["참여자를 먼저 선택하세요", "Please select a reader first"], "noStart": ["회차 시작일이 없습니다 (첫 체크일이 시작일이 됩니다)", "No start date yet (your first check sets it)"], "planOver": ["플랜 기간({0}일)이 지났습니다 · 마지막 Day {0}", "The {0}-day plan has ended · last Day {0}"], "todayIs": ["오늘은 Day {0} ({1}장)", "Today is Day {0} ({1} chapters)"], "saveFail": ["저장 실패: {0} — 새로고침 후 확인하세요", "Save failed: {0} — please reload and check"], "congrats": ["🎉 축하합니다. 1독을 완료하셨습니다.", "🎉 Congratulations! You've read the whole Bible."], "recordQ": ["완료일자를 기록하시겠습니까?", "Record the completion date?"], "yes": ["예", "Yes"], "no": ["아니오", "No"], "recorded": ["{0}독 완료일({1})이 기록되었습니다", "Completion #{0} ({1}) recorded"], "newRoundQ": ["새 회독을 시작할까요?", "Start a new round?"], "newRoundMsg": ["체크한 1,189장을 모두 해제하고 처음부터 다시 시작합니다.", "All 1,189 checks will be cleared and you'll start from the beginning."], "keepHistory": ["완독 기록은 그대로 남습니다.", "Your completion history is kept."], "yesNew": ["예, 새로 시작", "Yes, start over"], "newRoundStarted": ["새 회독을 시작합니다", "New round started"], "recordFail": ["기록 실패: {0}", "Could not record: {0}"], "guideTitle": ["1426 성경통독 안내", "1426 Bible Reading · Guide"], "close": ["닫기", "Close"], "planOngoing": ["{0}일 플랜 진행중", "on the {0}-day plan"], "notStarted": ["아직 시작 전입니다", "Not started yet"], "upTo": ["{0} {1}장까지 (Day {2})", "up to {0} {1} (Day {2})"], "readToday": ["오늘 읽은 곳: {0}", "Read today: {0}"], "lastRead": ["마지막 읽은 곳: {0}", "Last read: {0}"], "yesterdaySfx": [" · 어제", " · yesterday"], "daysAgoSfx": [" · {0}일 전", " · {0} days ago"], "total": ["누적 {0} / {1}장 ({2}%)", "{0} / {1} chapters ({2}%)"], "startSfx": [" · 시작 {0}", " · started {0}"], "together": ["함께 읽어요 🙏", "Let's read together 🙏"], "loadFirst": ["기록을 불러온 뒤에 이용할 수 있습니다", "Available after your progress is loaded"], "copied": ["진도 문구를 복사했습니다. 단톡방에 붙여 넣으세요", "Progress copied. Paste it into your group chat"], "shareT2": ["진도 공유", "Share progress"], "longPress": ["길게 눌러 전체 선택 후 복사하세요.", "Long-press to select all, then copy."], "restartT": ["새로 시작", "Start over"], "restartMsg1": ["현재 읽기 기록을 모두 초기화하며,<br>돌이킬 수 없습니다.", "This clears all current progress<br>and cannot be undone."], "restartMsg2": ["새 마음 새 뜻으로 다시 시작하시겠습니까?", "Start again with a fresh heart?"], "goBack": ["돌아가기", "Go back"], "restarted": ["새로 시작합니다. 첫 체크일이 시작일이 됩니다", "Starting over. Your first check sets the start date"], "resetFail": ["초기화 실패: {0}", "Could not reset: {0}"], "noHistory": ["아직 완독 기록이 없습니다.", "No completions yet."], "thRound": ["회독", "Round"], "thStart": ["시작일", "Start"], "thEnd": ["완독일", "Finished"], "thDays": ["소요", "Days"], "nDays": ["{0}일", "{0} d"], "nRound": ["{0}독", "#{0}"], "historyT": ["{0} 님의 완독 기록", "{0}’s completion history"], "roundV": ["{0}독", "{0}×"], "today": ["오늘", "Today"], "yesterday": ["어제", "Yesterday"], "daysAgo": ["{0}일 전", "{0} days ago"], "installed": ["홈 화면에 설치되었습니다", "Installed on your home screen"], "installTitle": ["앱으로 설치", "Install app"], "kakaoInstall": ["<p>카카오톡 안에서는 설치할 수 없습니다.</p><p>기본 브라우저로 연 뒤 [설치]를 눌러 주세요.</p>", "<p>Apps can't be installed inside KakaoTalk.</p><p>Open in your default browser, then tap [Install].</p>"], "openInBrowser": ["브라우저로 열기", "Open in browser"], "iosTitle": ["홈 화면에 추가", "Add to Home Screen"], "iosMsg": ["<p>사파리 하단의 <b>공유 버튼(□↑)</b>을 누른 뒤</p><p><b>[홈 화면에 추가]</b>를 선택하세요.</p>", "<p>Tap the <b>Share button (□↑)</b> in Safari,</p><p>then choose <b>[Add to Home Screen]</b>.</p>"], "otherMsg": ["<p>브라우저 메뉴(⋮)에서<br><b>[앱 설치]</b> 또는 <b>[홈 화면에 추가]</b>를 선택하세요.</p>", "<p>From the browser menu (⋮), choose<br><b>[Install app]</b> or <b>[Add to Home screen]</b>.</p>"]};
   Object.assign(I18N,{"cntT": ["읽기 현황 보기", "View reading status"], "statsT": ["📊 읽기 현황", "📊 Reading status"], "ot": ["구약", "OT"], "nt": ["신약", "NT"], "remain": ["남은 장 {0}장", "{0} chapters left"], "avg": ["하루 평균 {0}장", "{0} ch/day on average"], "eta": ["예상 완독 {0}", "Expected finish {0}"], "target": ["목표 {0}", "Goal {0}"], "ahead": ["{0}일 빠름 · 잘하고 있어요", "{0} days ahead · great pace"], "behind": ["{0}일 늦음 · 조금만 더 힘내요", "{0} days behind · keep going"], "onTrack": ["목표와 같음 · 딱 좋아요", "Right on schedule"], "noPace": ["체크를 시작하면 예상 완독일이 계산됩니다", "Your expected finish appears once you start checking"], "allDone": ["🎉 1,189장을 모두 읽었습니다", "🎉 All 1,189 chapters read"], "gaps": ["빠진 장 {0}개", "{0} skipped chapters"], "noGaps": ["빠진 장 없음 👍", "No skipped chapters 👍"], "goGap": ["첫 빠진 장으로 →", "Go to first skipped →"], "booksT": ["66권 한눈에 보기 · 누르면 그 책으로 이동", "All 66 books · tap to jump"], "firstGap": ["{0} {1}장 · 빠진 장", "{0} {1} · skipped"]});
   var BOOK_AB={ko:["창", "출", "레", "민", "신", "수", "삿", "룻", "삼상", "삼하", "왕상", "왕하", "대상", "대하", "스", "느", "에", "욥", "시", "잠", "전", "아", "사", "렘", "애", "겔", "단", "호", "욜", "암", "옵", "욘", "미", "나", "합", "습", "학", "슥", "말", "마", "막", "눅", "요", "행", "롬", "고전", "고후", "갈", "엡", "빌", "골", "살전", "살후", "딤전", "딤후", "딛", "몬", "히", "약", "벧전", "벧후", "요일", "요이", "요삼", "유", "계"],en:["Gen", "Exod", "Lev", "Num", "Deut", "Josh", "Judg", "Ruth", "1Sam", "2Sam", "1Kgs", "2Kgs", "1Chr", "2Chr", "Ezra", "Neh", "Esth", "Job", "Ps", "Prov", "Eccl", "Song", "Isa", "Jer", "Lam", "Ezek", "Dan", "Hos", "Joel", "Amos", "Obad", "Jonah", "Mic", "Nah", "Hab", "Zeph", "Hag", "Zech", "Mal", "Matt", "Mark", "Luke", "John", "Acts", "Rom", "1Cor", "2Cor", "Gal", "Eph", "Phil", "Col", "1Thes", "2Thes", "1Tim", "2Tim", "Titus", "Phlm", "Heb", "Jas", "1Pet", "2Pet", "1Jn", "2Jn", "3Jn", "Jude", "Rev"]};
@@ -377,6 +412,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   Object.assign(I18N,{"fabT": ["진도 공유", "Share progress"], "firstToday": ["오늘 첫 읽기 · {0} {1}장", "First reading today · {0} {1}"]});
   Object.assign(I18N,{"setH": ["소리·진동", "Sound & haptics"], "optSfx": ["효과음", "Sound effects"], "optHap": ["진동", "Haptics"], "hapNote": ["아이폰은 브라우저에서 진동을 지원하지 않습니다.", "iPhone browsers do not support vibration."]});
   Object.assign(I18N,{"nudgeMsg": ["📲 앱으로 설치하면 주소창 없이 더 편하게 읽을 수 있어요", "📲 Install the app for a cleaner, full-screen reading experience"], "later": ["나중에", "Later"]});
+  Object.assign(I18N,{"admLogin": ["🔐 관리자 로그인", "🔐 Admin sign-in"], "admPwT": ["관리자 비밀번호", "Admin password"], "admPwMsg": ["관리자 비밀번호를 입력하세요.", "Enter the admin password."], "ADMIN_WRONG": ["비밀번호가 맞지 않습니다", "Incorrect password"], "ADMIN_OFF": ["관리자 기능이 설정되지 않았습니다 (Apps Script 스크립트 속성 ADMIN_PW)", "Admin is not configured (Apps Script property ADMIN_PW)"], "NAME_RESERVED": ["\"admin\"은 참여자 이름으로 쓸 수 없습니다", "\"admin\" cannot be used as a reader name"], "NO_USER": ["해당 참여자를 찾을 수 없습니다", "Reader not found"], "admTitle": ["👑 관리자 · 읽기 현황", "👑 Admin · Reading status"], "admSummary": ["참여자 {0}명 · 평균 진행률 {1}% · 최근 7일 읽은 사람 {2}명", "{0} readers · avg {1}% · {2} read in the last 7 days"], "admThName": ["참여자", "Reader"], "admThProg": ["진행", "Progress"], "admThLast": ["마지막 읽기", "Last read"], "admThPin": ["PIN", "PIN"], "admDay": ["{0}일 · Day {1}", "{0}d · Day {1}"], "admNoStart": ["시작 전", "Not started"], "admPinOn": ["설정", "Set"], "admPinOff": ["미설정", "Not set"], "admPinReset": ["초기화", "Reset"], "admRestore": ["복구", "Restore"], "admArchived": ["보관", "Archived"], "admTip": ["이름을 누르면 그 사람의 화면을 읽기 전용으로 볼 수 있습니다.", "Tap a name to view that reader’s screen (read-only)."], "admResetQ": ["\"{0}\"의 PIN을 초기화할까요?", "Reset the PIN for \"{0}\"?"], "admResetMsg": ["초기화하면 그 사람이 다음에 이름을 선택할 때 새 PIN을 정하게 됩니다. 읽기 기록은 그대로 유지됩니다.", "They will set a new PIN the next time they select their name. Reading records are kept."], "admResetDone": ["\"{0}\"의 PIN을 초기화했습니다", "PIN for \"{0}\" has been reset"], "admRestoreDone": ["\"{0}\"을(를) 목록에 복구했습니다", "\"{0}\" has been restored"], "admLogout": ["관리자 나가기", "Sign out admin"], "admBar": ["👁 {0} · 읽기 전용", "👁 {0} · read-only"], "admList": ["목록", "List"], "admExit": ["나가기", "Exit"], "adminRO": ["관리자 보기에서는 바꿀 수 없습니다", "Read-only in admin view"], "admOut": ["관리자에서 나왔습니다", "Signed out of admin"]});
   // ── 한/영 표시 ──
   var LANG=(function(){ try{ var v=localStorage.getItem('bibleCheckLang'); if(v==='ko'||v==='en')return v; }catch(e){}
     return /^ko/i.test(navigator.language||'ko')?'ko':'en'; })();
@@ -488,7 +524,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
 
   // 초기 로드
   applyStatic(); bindControls(); bindDrag();
-  api({action:'names'}).then(function(res){ initNames(res.names||[]); })
+  api({action:'names'}).then(function(res){ initNames(res.names||[]); if(location.hash==='#admin')setTimeout(adminLogin,300); })
     .catch(function(err){ document.getElementById('area').innerHTML=failHtml(err.message); });
 
   // ── PIN: 이름별 숫자 4자리, 이 기기에 기억 ──
@@ -502,7 +538,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   function saveLast(name){ try{ localStorage.setItem(LAST_KEY,name); }catch(e){} }
   function getLast(){ try{ return localStorage.getItem(LAST_KEY)||''; }catch(e){ return ''; } }
   function errText(m){
-    return ((/^PIN_/.test(m)||m==='NAME_EXISTS'||m==='BAD_DATES'||m==='NOT_MANUAL')&&I18N[m])?t(m):m;
+    return ((/^PIN_|^ADMIN_/.test(m)||m==='NAME_EXISTS'||m==='BAD_DATES'||m==='NOT_MANUAL'||m==='NAME_RESERVED'||m==='NO_USER')&&I18N[m])?t(m):m;
   }
   // mode: 'enter'(입력) | 'setup'(기존 참여자 최초 설정) | 'new'(새 참여자)
   function pinDialog(mode,name,msg){
@@ -559,9 +595,10 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   function normName(n){ return String(n||'').trim().replace(/\s+/g,' ').toLowerCase(); }
   function syncPick(){
     var v=document.getElementById('namePickV'); if(!v)return;
-    v.textContent=curName||t(nameList().length?'chooseName':'addFirst');
+    v.textContent=(ADMIN.viewing?'👁 ':'')+(curName||t(nameList().length?'chooseName':'addFirst'));
   }
   function selectName(name){
+    if(ADMIN.viewing){ ADMIN.viewing=''; ADMIN.prev=''; document.body.classList.remove('admin-view'); document.getElementById('adminBar').hidden=true; syncSticky(); }
     var sel=document.getElementById('nameSel');
     if(!nameList().some(function(n){ return n===name; })){ var o=document.createElement('option');o.value=name;o.textContent=name;sel.appendChild(o); }
     var ph=sel.querySelector('option[value=""]'); if(ph)ph.remove();
@@ -572,19 +609,22 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     if(!names.length){ addName(); return; }
     modal(t('pickT'),'<input id="pickQ" class="name-modal" type="search" autocomplete="off" placeholder="'+esc(t('searchPh'))+'">'
       +'<div class="pick-cnt" id="pickCnt"></div><div class="pick-list" id="pickList"></div>'
-      +(curName&&stateReady?'<button class="pick-manage" id="pickManage">'+t('manage')+' · '+esc(curName)+'</button>':''),[{label:t('close'),value:null}]);
+      +(curName&&stateReady&&!ADMIN.viewing?'<button class="pick-manage" id="pickManage">'+t('manage')+' · '+esc(curName)+'</button>':''),[{label:t('close'),value:null}]);
     var pm=document.getElementById('pickManage'); if(pm)pm.addEventListener('click',function(){ closeModal(); openManage(); });
     var q=document.getElementById('pickQ'), list=document.getElementById('pickList'), cnt=document.getElementById('pickCnt');
     function draw(){
       var k=q.value.trim(), kl=k.toLowerCase(), onlyCho=/^[ㄱ-ㅎ]+$/.test(k);
       var hit=names.filter(function(n){ if(!k)return true; return onlyCho?chosung(n).indexOf(k)>=0:n.toLowerCase().indexOf(kl)>=0; });
       cnt.textContent=t('nPeople',hit.length);
+      if(kl==='admin'){ list.innerHTML='<button class="pick-item pick-admin" id="pickAdmin">'+t('admLogin')+'</button>'; return; }
       list.innerHTML=hit.length?hit.map(function(n){ return '<button class="pick-item'+(n===curName?' cur':'')+'" data-n="'+esc(n)+'">'+esc(n)+'</button>'; }).join('')
         :'<p class="muted pick-empty">'+t('noMatch')+'</p>';
     }
     q.addEventListener('input',draw);
     q.addEventListener('keydown',function(e){ if(e.key==='Enter'){ var f=list.querySelector('.pick-item'); if(f)f.click(); } });
-    list.addEventListener('click',function(e){ var b=e.target.closest('.pick-item'); if(!b)return; closeModal(); var n=b.getAttribute('data-n'); if(n!==curName||!stateReady)selectName(n); });
+    list.addEventListener('click',function(e){ var b=e.target.closest('.pick-item'); if(!b)return; closeModal();
+      if(b.id==='pickAdmin'){ adminLogin(); return; }
+      var n=b.getAttribute('data-n'); if(ADMIN.viewing||n!==curName||!stateReady)selectName(n); });
     draw(); setTimeout(function(){ if(window.matchMedia('(pointer:fine)').matches)q.focus(); },60);
   }
 
@@ -598,6 +638,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     });
   }
   function openManage(){
+    if(roGuard())return;
     if(needState())return;
     var name=curName;
     modal(t('manageT',name),'',[{label:t('mRename'),value:'rename'},{label:t('mPin'),value:'pin'},{label:t('mDel'),value:'del',danger:true},{label:t('close'),value:null,ghost:true}],'menu')
@@ -621,6 +662,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
         askText(t('mRename'),msg,val,t('newNameT')).then(function(nn){
           if(nn===null)return;
           if(!nn)return ask(t('enterName'),nn);
+          if(nn.toLowerCase()==='admin')return ask(t('NAME_RESERVED'),nn);
           if(nn===name)return ask(t('sameName'),nn);
           if(nameList().some(function(n){ return n!==name&&normName(n)===normName(nn); }))return ask(t('dupName'),nn);
           api({action:'rename',name:name,pin:pin,newName:nn}).then(function(res){
@@ -665,6 +707,98 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     });
   }
 
+  // ── 관리자: 전체 현황 · 개인 화면(읽기 전용) · PIN 초기화 · 보관 복구 ──
+  function roGuard(){ if(ADMIN.viewing){ toast(t('adminRO')); return true; } return false; }
+  function adminLogin(msg){
+    if(ADMIN.pw){ showAdmin(); return; }
+    var pr=modal(t('admPwT'),(msg?'<p class="pin-err">'+esc(msg)+'</p>':'<p>'+t('admPwMsg')+'</p>')
+      +'<input id="admPw" class="pin-in" type="password" inputmode="numeric" autocomplete="off" maxlength="12">',
+      [{label:t('ok'),value:'ok'},{label:t('cancel'),value:null,ghost:true}]);
+    setTimeout(function(){ var el=document.getElementById('admPw'); if(!el)return; el.focus();
+      el.addEventListener('keydown',function(e){ if(e.key==='Enter'){ var b=document.querySelector('#modalBtns button'); if(b)b.click(); } }); },60);
+    pr.then(function(v){
+      var pw=((document.getElementById('admPw')||{}).value||'').trim();
+      if(!v)return; if(!pw)return adminLogin(t('admPwMsg'));
+      api({action:'adminlist',pw:pw}).then(function(res){
+        ADMIN.pw=pw; try{ sessionStorage.setItem('bibleCheckAdmin',pw); }catch(e){}
+        showAdmin(res.users||[]);
+      }).catch(function(e){ if(e.message==='ADMIN_WRONG')adminLogin(t('ADMIN_WRONG')); else toast(errText(e.message)); });
+    });
+  }
+  function adminLogout(){ ADMIN.pw=''; try{ sessionStorage.removeItem('bibleCheckAdmin'); }catch(e){} exitAdminView(); toast(t('admOut')); }
+  function showAdmin(users){
+    if(!users){
+      api({action:'adminlist',pw:ADMIN.pw}).then(function(r){ showAdmin(r.users||[]); })
+        .catch(function(e){ if(e.message==='ADMIN_WRONG'){ ADMIN.pw=''; adminLogin(t('ADMIN_WRONG')); } else toast(errText(e.message)); });
+      return;
+    }
+    var today=todayStr(), total=flat.length, active=users.filter(function(u){ return !u.archived; });
+    var avg=active.length?Math.round(active.reduce(function(a,u){ return a+u.count; },0)/active.length/total*100):0;
+    var recent=active.filter(function(u){ var d=u.lastDate?daysSince(u.lastDate):null; return d!==null&&d<7; }).length;
+    var order=sortNames(users.map(function(u){ return u.name; })), byName={}; users.forEach(function(u){ byName[u.name]=u; });
+    var rows=order.map(function(n){
+      var u=byName[n], pct=u.count===total?100:Math.floor(u.count/total*100), ds=u.lastDate?daysSince(u.lastDate):null;
+      var day=u.roundStart?(dayDiff(String(u.roundStart).slice(0,10),today)+1):null;
+      var last=ds===null?'—':(ds<=0?t('today'):ds===1?t('yesterday'):t('daysAgo',ds));
+      var lastCls=ds!==null&&ds>=3?' class="adm-late"':'';
+      return '<tr class="'+(u.archived?'adm-arch':'')+'">'
+        +'<td><button class="adm-name" data-n="'+esc(n)+'">'+esc(n)+'</button>'+(u.archived?'<span class="rec-badge">'+t('admArchived')+'</span>':'')
+        +'<div class="adm-sub">'+(u.plan?t('d'+(BIBLE.segments[u.plan]?u.plan:'90')):'—')+' · '+(day?('Day '+day):t('admNoStart'))+(u.completions?' · '+t('roundV',u.completions):'')+'</div></td>'
+        +'<td><div class="adm-bar"><i style="width:'+(u.count/total*100)+'%"></i></div><div class="adm-sub">'+pct+'% · '+u.count+'</div></td>'
+        +'<td'+lastCls+'>'+last+'</td>'
+        +'<td>'+(u.hasPin?'<span class="adm-pin">'+t('admPinOn')+'</span><button class="adm-act" data-reset="'+esc(n)+'">'+t('admPinReset')+'</button>'
+                          :'<span class="adm-pin off">'+t('admPinOff')+'</span>')
+        +(u.archived?'<button class="adm-act" data-restore="'+esc(n)+'">'+t('admRestore')+'</button>':'')+'</td></tr>';
+    }).join('');
+    var h='<div class="adm"><p class="adm-sum">'+t('admSummary',active.length,avg,recent)+'</p>'
+      +'<table class="adm-table"><thead><tr><th>'+t('admThName')+'</th><th>'+t('admThProg')+'</th><th>'+t('admThLast')+'</th><th>'+t('admThPin')+'</th></tr></thead><tbody>'+rows+'</tbody></table>'
+      +'<p class="muted adm-tip">'+t('admTip')+'</p></div>';
+    modal(t('admTitle'),h,[{label:t('close'),value:null},{label:t('admLogout'),value:'out',ghost:true}],'wide').then(function(v){ if(v==='out')adminLogout(); });
+    setTimeout(function(){
+      document.querySelectorAll('.adm-name').forEach(function(b){ b.addEventListener('click',function(){ closeModal(); adminView(b.getAttribute('data-n')); }); });
+      document.querySelectorAll('[data-reset]').forEach(function(b){ b.addEventListener('click',function(){ closeModal(); adminResetPin(b.getAttribute('data-reset')); }); });
+      document.querySelectorAll('[data-restore]').forEach(function(b){ b.addEventListener('click',function(){ closeModal(); adminRestore(b.getAttribute('data-restore')); }); });
+    },0);
+  }
+  function adminResetPin(name){
+    modal(t('admResetQ',name),'<p>'+t('admResetMsg')+'</p>',[{label:t('admPinReset'),value:'ok',danger:true},{label:t('cancel'),value:null,ghost:true}]).then(function(v){
+      if(!v){ showAdmin(); return; }
+      api({action:'adminresetpin',pw:ADMIN.pw,name:name}).then(function(){
+        savePin(name,''); toast(t('admResetDone',name)); showAdmin();
+      }).catch(function(e){ toast(t('mFail',errText(e.message))); });
+    });
+  }
+  function adminRestore(name){
+    api({action:'adminrestore',pw:ADMIN.pw,name:name}).then(function(){
+      var sel=document.getElementById('nameSel');
+      if(!nameList().some(function(n){ return n===name; })){ var o=document.createElement('option');o.value=name;o.textContent=name;sel.appendChild(o); }
+      toast(t('admRestoreDone',name)); showAdmin();
+    }).catch(function(e){ toast(t('mFail',errText(e.message))); });
+  }
+  function adminView(name){
+    api({action:'adminstate',pw:ADMIN.pw,name:name}).then(function(st){
+      if(!ADMIN.viewing)ADMIN.prev=curName;
+      ADMIN.viewing=name; curName=name;
+      checkedSet={}; (st.checked||[]).forEach(function(gi){ checkedSet[gi]=true; });
+      lastDate=st.lastDate||''; lastIndex=(st.lastIndex==null?-1:+st.lastIndex); completions=st.completions||[]; roundStart=st.roundStart||'';
+      if(st.plan==='100')st.plan='120';
+      if(st.plan&&BIBLE.segments[st.plan]){ curPlan=st.plan; document.querySelectorAll('.tab').forEach(function(x){ x.classList.toggle('active',x.getAttribute('data-plan')===curPlan); }); }
+      stateReady=true; document.body.classList.add('admin-view');
+      var bar=document.getElementById('adminBar'); bar.hidden=false;
+      bar.querySelector('.ab-t').textContent=t('admBar',name);
+      bar.querySelector('.ab-list').textContent=t('admList'); bar.querySelector('.ab-exit').textContent=t('admExit');
+      syncPick(); render(); syncSticky(); scrollToLast(false);
+    }).catch(function(e){ toast(errText(e.message)); if(e.message==='ADMIN_WRONG'){ ADMIN.pw=''; } });
+  }
+  function exitAdminView(){
+    if(!ADMIN.viewing)return;
+    ADMIN.viewing=''; document.body.classList.remove('admin-view');
+    document.getElementById('adminBar').hidden=true;
+    curName=ADMIN.prev||''; ADMIN.prev='';
+    var sel=document.getElementById('nameSel'); sel.value=curName; syncPick(); syncSticky();
+    if(curName)loadState(); else { clearView(); render(); }
+  }
+
   function initNames(names){
     var sel=document.getElementById('nameSel'); sel.innerHTML='';
     var last=getLast();
@@ -686,7 +820,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
       tab.addEventListener('click',function(){
         document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
         tab.classList.add('active'); curPlan=tab.getAttribute('data-plan'); render();
-        if(curName) enqueue(function(){return api({action:'plan',name:curName,plan:curPlan});}).catch(function(){});
+        if(curName&&!ADMIN.viewing) enqueue(function(){return api({action:'plan',name:curName,plan:curPlan});}).catch(function(){});
       });
     });
     document.getElementById('statPct').addEventListener('click',function(){ scrollToLast(true); });
@@ -696,6 +830,8 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     document.getElementById('shareBtn').addEventListener('click',shareProgress);
     document.getElementById('guideBtn').addEventListener('click',showGuide);
     document.getElementById('statCnt').addEventListener('click',showStats);
+    document.querySelector('#adminBar .ab-list').addEventListener('click',function(){ showAdmin(); });
+    document.querySelector('#adminBar .ab-exit').addEventListener('click',exitAdminView);
     var fab=document.getElementById('fabShare'); fab.addEventListener('click',shareProgress);
     if('IntersectionObserver' in window){
       new IntersectionObserver(function(en){ var hide=en[0].isIntersecting; fab.classList.toggle('show',!hide); document.body.classList.toggle('fab-on',!hide); })
@@ -711,6 +847,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
       var name=((document.getElementById('nameModal')||{}).value||'').trim().replace(/\s+/g,' ');
       if(!v)return;
       if(!name)return addName(t('enterName'),'');
+      if(name.toLowerCase()==='admin')return addName(t('NAME_RESERVED'),'');
       if(nameList().some(function(n){ return normName(n)===normName(name); }))return addName(t('dupName'),name);
       pinDialog('new',name).then(function(pin){
         if(pin===null)return;
@@ -880,6 +1017,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     updateSummary();
   }
   function startDrag(chip){
+    if(roGuard()){ drag=null; return; }
     var gi=parseInt(chip.getAttribute('data-gi'),10);
     drag={on:!checkedSet[gi],seen:{},changed:[],last:-1};
     document.body.classList.add('dragging');
@@ -909,7 +1047,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
       var p=e.touches[0];
       t={chip:chip,x:p.clientX,y:p.clientY,moved:false,timer:setTimeout(function(){
         if(!t||t.moved)return;
-        startDrag(t.chip); drag.touch=true; t.active=true;
+        startDrag(t.chip); if(!drag){ t=null; return; } drag.touch=true; t.active=true;
         if(navigator.vibrate)try{navigator.vibrate(15);}catch(_){}
       },300)};
     },{passive:true});
@@ -924,7 +1062,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
       if(!t)return;
       clearTimeout(t.timer);
       if(t.active){ e.preventDefault(); endDrag(); }
-      else if(!t.moved&&e.type==='touchend'){ e.preventDefault(); startDrag(t.chip); drag.touch=true; endDrag(); }
+      else if(!t.moved&&e.type==='touchend'){ e.preventDefault(); startDrag(t.chip); if(drag){ drag.touch=true; endDrag(); } }
       t=null;
     }
     area.addEventListener('touchend',touchEnd,{passive:false});
@@ -1233,6 +1371,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     return false;
   }
   function shareProgress(){
+    if(roGuard())return;
     if(needState())return;
     var txt=shareText();
     if(navigator.share){
@@ -1251,6 +1390,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
 
   // ── 새로 시작: 현재 회차 체크·시작일 초기화 (완독 기록은 유지) ──
   function confirmRestart(){
+    if(roGuard())return;
     if(needState())return;
     modal(t('restartT'),'<p>'+t('restartMsg1')+'</p><p>'+t('restartMsg2')+'</p>',
       [{label:t('yes'),value:true},{label:t('goBack'),value:false,ghost:true}]).then(function(yes){
@@ -1280,11 +1420,11 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
         if(x.st&&x.en){ var n=dayDiff(x.st,x.en)+1; if(!isNaN(n)&&n>0)days=t('nDays',n); }
         if(x.manual)anyManual=true;
         body+='<tr><td>'+t('nRound',i+1)+(x.manual?'<span class="rec-badge">'+t('manualBadge')+'</span>':'')+'</td><td>'+(x.st?esc(fmtDate(x.st)):'—')+'</td><td>'+esc(fmtDate(x.en))+'</td><td>'+days+'</td>'
-          +'<td>'+(x.manual?'<button class="rec-del" data-i="'+i+'" title="'+esc(t('delRec'))+'" aria-label="'+esc(t('delRec'))+'">✕</button>':'')+'</td></tr>';
+          +'<td>'+(x.manual&&!ADMIN.viewing?'<button class="rec-del" data-i="'+i+'" title="'+esc(t('delRec'))+'" aria-label="'+esc(t('delRec'))+'">✕</button>':'')+'</td></tr>';
       });
       body+='</tbody></table>';
     }
-    body+='<button class="pick-manage" id="recAdd">'+t('manualAdd')+'</button>'+(anyManual?'<p class="muted rec-note">'+t('manualNote')+'</p>':'');
+    if(!ADMIN.viewing)body+='<button class="pick-manage" id="recAdd">'+t('manualAdd')+'</button>'+(anyManual&&!ADMIN.viewing?'<p class="muted rec-note">'+t('manualNote')+'</p>':'');
     modal(t('historyT',curName),body,[{label:t('close'),value:null}]);
     setTimeout(function(){
       var add=document.getElementById('recAdd'); if(add)add.addEventListener('click',function(){ closeModal(); addRecord(); });
@@ -1292,6 +1432,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     },0);
   }
   function addRecord(msg,st0,en0){
+    if(roGuard())return;
     var today=todayStr();
     modal(t('manualT'),(msg?'<p class="pin-err">'+esc(msg)+'</p>':'')
       +'<label class="rec-lbl">'+t('startDate')+'<input id="recSt" class="name-modal" type="date" max="'+today+'" value="'+esc(st0||'')+'"></label>'
@@ -1308,6 +1449,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     });
   }
   function delRecord(i){
+    if(roGuard())return;
     var x=parseRec(completions[i]); if(!x||!x.manual){ showCompletions(); return; }
     modal(t('delRecQ'),'<p>'+t('nRound',i+1)+' · '+(x.st?fmtDate(x.st):'—')+' ~ '+fmtDate(x.en)+'</p>',
       [{label:t('delRec'),value:'ok',danger:true},{label:t('cancel'),value:null,ghost:true}]).then(function(v){

@@ -28,7 +28,15 @@
  *   ?action=archive&name=&pin=                      → {ok}  (보관: 시트에 남기고 목록에서 숨김)
  *   ?action=addcomp&name=&pin=&start=&end=          → {ok, completions}  (완독 기록 직접 추가, 항목 끝에 '~m')
  *   ?action=delcomp&name=&pin=&index=               → {ok, completions}  (직접 추가한 기록만 삭제)
- *   ※ state·setmany·complete·reset·plan·rename·changepin·archive 는 pin 필요 (오류: PIN_SETUP / PIN_REQUIRED / PIN_WRONG)
+ *   ※ state·setmany·complete·reset·plan·rename·changepin·archive 는 pin 필요
+ *
+ *   [관리자] 비밀번호는 코드에 두지 않고 '스크립트 속성' ADMIN_PW 에 저장 (프로젝트 설정 → 스크립트 속성)
+ *   ?action=adminlist&pw=                           → {users:[{name,count,plan,lastDate,lastIndex,roundStart,completions,hasPin,archived}]}
+ *   ?action=adminstate&pw=&name=                    → {checked,lastDate,plan,lastIndex,completions,roundStart}  (읽기 전용)
+ *   ?action=adminresetpin&pw=&name=                 → {ok}  (PIN 비우기 → 다음 선택 때 새로 설정)
+ *   ?action=adminrestore&pw=&name=                  → {ok}  (보관 해제)
+ *   'admin' 은 참여자 이름으로 쓸 수 없음 (NAME_RESERVED)
+ *   (오류: PIN_SETUP / PIN_REQUIRED / PIN_WRONG / ADMIN_OFF / ADMIN_WRONG / NO_USER)
  */
 
 var SHEET_NAME = 'checks';
@@ -73,6 +81,10 @@ function route_(p) {
   if (action === 'complete') return addCompletion_(p.name, p.date, p.pin);
   if (action === 'reset')    return resetChecks_(p.name, p.pin);
   if (action === 'plan')     return savePlanPref_(p.name, p.plan, p.pin);
+  if (action === 'adminlist')     return adminList_(p.pw);
+  if (action === 'adminstate')    return adminState_(p.pw, p.name);
+  if (action === 'adminresetpin') return adminResetPin_(p.pw, p.name);
+  if (action === 'adminrestore')  return adminRestore_(p.pw, p.name);
   if (action === 'ping')     return { ok: true, total: TOTAL_CHAPTERS, version: 2 };
   return { error: 'unknown action: ' + action };
 }
@@ -207,6 +219,7 @@ function setPin_(name, pin) {
   pin = String(pin || '').trim();
   if (!name) throw new Error('이름이 필요합니다.');
   if (!validPin_(pin)) throw new Error('PIN은 숫자 4자리입니다.');
+  if (isReserved_(name)) throw new Error('NAME_RESERVED');
   return withLock_(function () {
     var sh = getSheet_();
     var d = readRow_(sh, name);
@@ -223,6 +236,7 @@ function renameUser_(name, pin, newName) {
   newName = String(newName || '').trim().replace(/\s+/g, ' ');
   if (!name || !newName) throw new Error('이름이 필요합니다.');
   if (newName.length > 20) throw new Error('이름은 20자 이내입니다.');
+  if (isReserved_(newName)) throw new Error('NAME_RESERVED');
   return withLock_(function () {
     var sh = getSheet_();
     var d = readRow_(sh, name);
@@ -309,6 +323,68 @@ function delManualCompletion_(name, pin, index) {
     d.completions.splice(i, 1);
     writeRow_(sh, d, name);
     return { ok: true, completions: d.completions };
+  });
+}
+
+// ───────── 관리자 ─────────
+var ADMIN_ID = 'admin';
+function isReserved_(name) { return String(name || '').trim().toLowerCase() === ADMIN_ID; }
+function adminCheck_(pw) {
+  var real = PropertiesService.getScriptProperties().getProperty('ADMIN_PW');
+  if (!real) throw new Error('ADMIN_OFF');                 // 스크립트 속성 미설정 시 관리자 기능 꺼짐
+  if (String(pw || '') !== String(real)) throw new Error('ADMIN_WRONG');
+}
+function adminList_(pw) {
+  adminCheck_(pw);
+  var sh = getSheet_(), last = sh.getLastRow(), out = [];
+  if (last < 2) return { users: out };
+  var vals = sh.getRange(2, 1, last - 1, COLS).getValues();
+  for (var i = 0; i < vals.length; i++) {
+    var r = vals[i], name = String(r[0]).trim();
+    if (!name) continue;
+    var li = parseInt(r[5], 10);
+    out.push({
+      name: name,
+      count: parseCsvInts_(r[1]).length,
+      plan: String(r[3] || ''),
+      lastDate: dateStr_(r[2]),
+      lastIndex: isNaN(li) ? -1 : li,
+      roundStart: dateStr_(r[7]),
+      completions: parseCsvStr_(r[6]).length,
+      hasPin: !!String(r[8] || ''),
+      archived: String(r[9] || '')
+    });
+  }
+  return { users: out };
+}
+function adminState_(pw, name) {
+  adminCheck_(pw);
+  name = String(name || '').trim();
+  var d = readRow_(getSheet_(), name);
+  if (d.row < 0) throw new Error('NO_USER');
+  return { checked: d.checked, lastDate: d.lastDate, plan: d.plan, lastIndex: d.lastIndex,
+           completions: d.completions, roundStart: d.roundStart };
+}
+function adminResetPin_(pw, name) {
+  adminCheck_(pw);
+  name = String(name || '').trim();
+  return withLock_(function () {
+    var sh = getSheet_(), d = readRow_(sh, name);
+    if (d.row < 0) throw new Error('NO_USER');
+    d.pinHash = '';
+    writeRow_(sh, d, name);
+    return { ok: true };
+  });
+}
+function adminRestore_(pw, name) {
+  adminCheck_(pw);
+  name = String(name || '').trim();
+  return withLock_(function () {
+    var sh = getSheet_(), d = readRow_(sh, name);
+    if (d.row < 0) throw new Error('NO_USER');
+    d.archived = '';
+    writeRow_(sh, d, name);
+    return { ok: true };
   });
 }
 
