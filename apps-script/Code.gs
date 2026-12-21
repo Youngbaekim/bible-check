@@ -35,6 +35,7 @@
  *   ?action=adminstate&pw=&name=                    → {checked,lastDate,plan,lastIndex,completions,roundStart}  (읽기 전용)
  *   ?action=adminresetpin&pw=&name=                 → {ok}  (PIN 비우기 → 다음 선택 때 새로 설정)
  *   ?action=adminrestore&pw=&name=                  → {ok}  (보관 해제)
+ *   ?action=adminsetpin&pw=&name=&pin=              → {ok}  (관리자가 새 PIN 직접 지정)
  *   'admin' 은 참여자 이름으로 쓸 수 없음 (NAME_RESERVED)
  *   (오류: PIN_SETUP / PIN_REQUIRED / PIN_WRONG / ADMIN_OFF / ADMIN_WRONG / NO_USER)
  */
@@ -85,6 +86,7 @@ function route_(p) {
   if (action === 'adminstate')    return adminState_(p.pw, p.name);
   if (action === 'adminresetpin') return adminResetPin_(p.pw, p.name);
   if (action === 'adminrestore')  return adminRestore_(p.pw, p.name);
+  if (action === 'adminsetpin')   return adminSetPin_(p.pw, p.name, p.pin);
   if (action === 'ping')     return { ok: true, total: TOTAL_CHAPTERS, version: 2 };
   return { error: 'unknown action: ' + action };
 }
@@ -372,6 +374,19 @@ function adminResetPin_(pw, name) {
     var sh = getSheet_(), d = readRow_(sh, name);
     if (d.row < 0) throw new Error('NO_USER');
     d.pinHash = '';
+    writeRow_(sh, d, name);
+    return { ok: true };
+  });
+}
+function adminSetPin_(pw, name, pin) {
+  adminCheck_(pw);
+  name = String(name || '').trim();
+  pin = String(pin || '').trim();
+  if (!validPin_(pin)) throw new Error('PIN은 숫자 4자리입니다.');
+  return withLock_(function () {
+    var sh = getSheet_(), d = readRow_(sh, name);
+    if (d.row < 0) throw new Error('NO_USER');
+    d.pinHash = pinHash_(name, pin);
     writeRow_(sh, d, name);
     return { ok: true };
   });
