@@ -10,6 +10,7 @@
  *   F lastIndex(가장 최근 체크한 장) | G completions(회독 기록 CSV, 각 항목 '시작일~완독일')
  *   H roundStart(현재 회차 시작일 = 초기화 후 첫 체크일) | I pinHash(4자리 PIN 해시)
  *   J archived(보관 처리 일시: 값이 있으면 목록에서 숨김. 지우면 복구)
+ *   K extra(추가 스케줄 기록 JSON: {스케줄ID:{m:'항목CSV', s:시작일, l:마지막읽은날, li:마지막항목, c:[완독기록]}})
  *
  *   PIN: 이름별 4자리 숫자. 기록 조회·저장 시 pin 파라미터로 확인.
  *        PIN 분실 시 시트 I열을 지우면 다음 선택 때 새로 설정.
@@ -28,6 +29,9 @@
  *   ?action=archive&name=&pin=                      → {ok}  (보관: 시트에 남기고 목록에서 숨김)
  *   ?action=addcomp&name=&pin=&start=&end=          → {ok, completions}  (완독 기록 직접 추가, 항목 끝에 '~m')
  *   ?action=delcomp&name=&pin=&index=               → {ok, completions}  (직접 추가한 기록만 삭제)
+ *   ?action=xset&name=&pin=&sched=&items=1,2&done=&date=&last=  → {ok, extra}  (추가 스케줄 체크/해제)
+ *   ?action=xcomplete&name=&pin=&sched=&date=       → {ok, extra}  (추가 스케줄 완독 기록)
+ *   ?action=xreset&name=&pin=&sched=                → {ok, extra}  (추가 스케줄 새로 시작)
  *   ※ state·setmany·complete·reset·plan·rename·changepin·archive 는 pin 필요
  *
  *   [관리자] 비밀번호는 코드에 두지 않고 '스크립트 속성' ADMIN_PW 에 저장 (프로젝트 설정 → 스크립트 속성)
@@ -43,8 +47,8 @@
 var SHEET_NAME = 'checks';
 var LOCK_TIMEOUT_MS = 10000;
 var TOTAL_CHAPTERS = 1189;
-var COLS = 10;
-var HEADER = ['name', 'map', 'lastDate', 'plan', 'updatedAt', 'lastIndex', 'completions', 'roundStart', 'pinHash', 'archived'];
+var COLS = 11;
+var HEADER = ['name', 'map', 'lastDate', 'plan', 'updatedAt', 'lastIndex', 'completions', 'roundStart', 'pinHash', 'archived', 'extra'];
 
 function setup() {
   getSheet_();
@@ -82,6 +86,9 @@ function route_(p) {
   if (action === 'complete') return addCompletion_(p.name, p.date, p.pin);
   if (action === 'reset')    return resetChecks_(p.name, p.pin);
   if (action === 'plan')     return savePlanPref_(p.name, p.plan, p.pin);
+  if (action === 'xset')      return xSet_(p);
+  if (action === 'xcomplete') return xComplete_(p.name, p.pin, p.sched, p.date);
+  if (action === 'xreset')    return xReset_(p.name, p.pin, p.sched);
   if (action === 'adminlist')     return adminList_(p.pw);
   if (action === 'adminstate')    return adminState_(p.pw, p.name);
   if (action === 'adminresetpin') return adminResetPin_(p.pw, p.name);
@@ -152,7 +159,7 @@ function dateStr_(v) {
 function readRow_(sh, name) {
   var row = findRow_(sh, name);
   if (row < 0) {
-    return { row: -1, checked: [], lastDate: '', plan: '90', lastIndex: -1, completions: [], roundStart: '', pinHash: '', archived: '' };
+    return { row: -1, checked: [], lastDate: '', plan: '90', lastIndex: -1, completions: [], roundStart: '', pinHash: '', archived: '', extra: {} };
   }
   var r = sh.getRange(row, 1, 1, COLS).getValues()[0];
   var li = parseInt(r[5], 10);
@@ -165,7 +172,8 @@ function readRow_(sh, name) {
     completions: parseCsvStr_(r[6]),
     roundStart: dateStr_(r[7]),
     pinHash: String(r[8] || ''),
-    archived: String(r[9] || '')
+    archived: String(r[9] || ''),
+    extra: parseExtra_(r[10])
   };
 }
 
@@ -184,7 +192,8 @@ function writeRow_(sh, d, name) {
     d.completions.join(','),
     d.roundStart || '',
     d.pinHash || '',
-    d.archived || ''
+    d.archived || '',
+    extraStr_(d.extra)
   ]]);
   d.row = row;
   return d;
@@ -354,7 +363,8 @@ function adminList_(pw) {
       roundStart: dateStr_(r[7]),
       completions: parseCsvStr_(r[6]).length,
       hasPin: !!String(r[8] || ''),
-      archived: String(r[9] || '')
+      archived: String(r[9] || ''),
+      x: extraSummary_(parseExtra_(r[10]))
     });
   }
   return { users: out };
@@ -365,7 +375,7 @@ function adminState_(pw, name) {
   var d = readRow_(getSheet_(), name);
   if (d.row < 0) throw new Error('NO_USER');
   return { checked: d.checked, lastDate: d.lastDate, plan: d.plan, lastIndex: d.lastIndex,
-           completions: d.completions, roundStart: d.roundStart };
+           completions: d.completions, roundStart: d.roundStart, extra: d.extra };
 }
 function adminResetPin_(pw, name) {
   adminCheck_(pw);
@@ -403,6 +413,89 @@ function adminRestore_(pw, name) {
   });
 }
 
+// ───────── 추가 스케줄(PRS 등): 기본 1,189장 기록과 별도로 스케줄마다 따로 저장 ─────────
+function parseExtra_(v) {
+  var s = String(v || '').trim();
+  if (!s) return {};
+  try { var o = JSON.parse(s); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+}
+function extraStr_(o) {
+  if (!o) return '';
+  var keys = Object.keys(o);
+  return keys.length ? JSON.stringify(o) : '';
+}
+function extraSummary_(o) {
+  var out = {};
+  Object.keys(o || {}).forEach(function (k) {
+    var x = o[k] || {};
+    out[k] = { n: parseCsvInts_(x.m).length, s: x.s || '', l: x.l || '', c: (x.c || []).length };
+  });
+  return out;
+}
+function schedId_(sched) {
+  sched = String(sched || '').trim();
+  if (!/^[a-z0-9]{1,16}$/.test(sched)) throw new Error('BAD_SCHED');
+  return sched;
+}
+function schedOf_(d, sched) {
+  var x = d.extra[sched] || {};
+  return { m: String(x.m || ''), s: x.s || '', l: x.l || '', li: (x.li == null ? -1 : x.li), c: x.c || [] };
+}
+function xSet_(p) {
+  var name = String(p.name || '').trim();
+  var sched = schedId_(p.sched);
+  var done = String(p.done) === 'true' || p.done === true;
+  var date = String(p.date || '').trim();
+  var last = parseInt(p.last, 10);
+  var idx = parseCsvInts_(p.items).filter(function (x) { return x >= 0 && x < 5000; });
+  if (!idx.length) throw new Error('잘못된 항목 번호입니다.');
+  return withLock_(function () {
+    var sh = getSheet_();
+    var d = readRow_(sh, name);
+    checkPin_(d, name, p.pin);
+    var x = schedOf_(d, sched), set = {};
+    parseCsvInts_(x.m).forEach(function (i) { set[i] = true; });
+    idx.forEach(function (i) { if (done) set[i] = true; else delete set[i]; });
+    x.m = Object.keys(set).map(function (i) { return parseInt(i, 10); }).sort(function (a, b) { return a - b; }).join(',');
+    if (done) {
+      if (date) x.l = date;
+      if (!x.s && date) x.s = date;
+      x.li = isNaN(last) ? idx[idx.length - 1] : last;
+    }
+    d.extra[sched] = x;
+    writeRow_(sh, d, name);
+    return { ok: true, extra: d.extra };
+  });
+}
+function xComplete_(name, pin, sched, date) {
+  name = String(name || '').trim(); sched = schedId_(sched);
+  date = String(date || '').trim() || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return withLock_(function () {
+    var sh = getSheet_();
+    var d = readRow_(sh, name);
+    checkPin_(d, name, pin);
+    var x = schedOf_(d, sched);
+    x.c.push(x.s ? (x.s + '~' + date) : date);
+    sortCompletions_(x.c);
+    d.extra[sched] = x;
+    writeRow_(sh, d, name);
+    return { ok: true, extra: d.extra };
+  });
+}
+function xReset_(name, pin, sched) {
+  name = String(name || '').trim(); sched = schedId_(sched);
+  return withLock_(function () {
+    var sh = getSheet_();
+    var d = readRow_(sh, name);
+    checkPin_(d, name, pin);
+    var x = schedOf_(d, sched);
+    x.m = ''; x.s = ''; x.li = -1;
+    d.extra[sched] = x;
+    writeRow_(sh, d, name);
+    return { ok: true, extra: d.extra };
+  });
+}
+
 function getNames_() {
   var sh = getSheet_();
   var last = sh.getLastRow();
@@ -423,7 +516,7 @@ function getState_(name, pin) {
   var d = readRow_(getSheet_(), name);
   checkPin_(d, name, pin);
   return { checked: d.checked, lastDate: d.lastDate, plan: d.plan,
-           lastIndex: d.lastIndex, completions: d.completions, roundStart: d.roundStart };
+           lastIndex: d.lastIndex, completions: d.completions, roundStart: d.roundStart, extra: d.extra };
 }
 
 /** 여러 장을 한 번에 체크/해제 (드래그 일괄 저장) */
