@@ -1019,7 +1019,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
             body+='</span>'; }
           else body='<span class="xr">'+esc(xLabel(it))+'</span>';
           items+='<div class="xitem'+(dc>=n?' on':(dc?' part':''))+(n>1?' multi':'')+'" data-xi="'+id+'" role="group"><span class="xk">'+t(kindKey(it))+'</span>'+body
-            +(rep[id]?'<span class="xrep">'+t('xRep',rep[id])+'</span>':'')+'<span class="xt">'+fmtSec(it[3])+'</span></div>'; });
+            +'</div>'; });
         html+='<div class="xday'+(d===today?' today':'')+'" id="xd-'+d+'" data-day="'+d+'"><div class="xd-h">'
           +'<button class="xd-n" data-xopen="'+d+'" title="'+esc(t('xOpenT'))+'">Day '+d+'</button><span class="xd-date">'+xDateOf(d)+'</span>'
           +'<span class="xd-t">'+fmtSec(sec)+'</span><button class="xd-all" data-xall="'+d+'" title="'+esc(t('xAllT'))+'" aria-label="'+esc(t('xAllT'))+'">✓</button></div>'
