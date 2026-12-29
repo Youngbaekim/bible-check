@@ -32,6 +32,8 @@
  *   ?action=xset&name=&pin=&sched=&items=1,2&done=&date=&last=  → {ok, extra}  (추가 스케줄 체크/해제)
  *   ?action=xcomplete&name=&pin=&sched=&date=       → {ok, extra}  (추가 스케줄 완독 기록)
  *   ?action=xreset&name=&pin=&sched=                → {ok, extra}  (추가 스케줄 새로 시작)
+ *   ?action=setstart&name=&pin=&date=               → {ok, roundStart}  (기본 플랜 시작일 지정, 빈 값=첫 체크일)
+ *   ?action=xstart&name=&pin=&sched=&date=          → {ok, extra}  (추가 스케줄 시작일 지정)
  *   ※ state·setmany·complete·reset·plan·rename·changepin·archive 는 pin 필요
  *
  *   [관리자] 비밀번호는 코드에 두지 않고 '스크립트 속성' ADMIN_PW 에 저장 (프로젝트 설정 → 스크립트 속성)
@@ -86,6 +88,8 @@ function route_(p) {
   if (action === 'complete') return addCompletion_(p.name, p.date, p.pin);
   if (action === 'reset')    return resetChecks_(p.name, p.pin);
   if (action === 'plan')     return savePlanPref_(p.name, p.plan, p.pin);
+  if (action === 'setstart')  return setStart_(p.name, p.pin, p.date);
+  if (action === 'xstart')    return xStart_(p.name, p.pin, p.sched, p.date);
   if (action === 'xset')      return xSet_(p);
   if (action === 'xcomplete') return xComplete_(p.name, p.pin, p.sched, p.date);
   if (action === 'xreset')    return xReset_(p.name, p.pin, p.sched);
@@ -490,6 +494,37 @@ function xReset_(name, pin, sched) {
     checkPin_(d, name, pin);
     var x = schedOf_(d, sched);
     x.m = ''; x.s = ''; x.li = -1;
+    d.extra[sched] = x;
+    writeRow_(sh, d, name);
+    return { ok: true, extra: d.extra };
+  });
+}
+
+/** 시작일 지정 (yyyy-MM-dd, 빈 값이면 첫 체크일이 시작일) */
+function startDate_(date) {
+  date = String(date || '').trim();
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('BAD_DATES');
+  return date;
+}
+function setStart_(name, pin, date) {
+  name = String(name || '').trim(); date = startDate_(date);
+  return withLock_(function () {
+    var sh = getSheet_();
+    var d = readRow_(sh, name);
+    checkPin_(d, name, pin);
+    d.roundStart = date;
+    writeRow_(sh, d, name);
+    return { ok: true, roundStart: d.roundStart };
+  });
+}
+function xStart_(name, pin, sched, date) {
+  name = String(name || '').trim(); sched = schedId_(sched); date = startDate_(date);
+  return withLock_(function () {
+    var sh = getSheet_();
+    var d = readRow_(sh, name);
+    checkPin_(d, name, pin);
+    var x = schedOf_(d, sched);
+    x.s = date;
     d.extra[sched] = x;
     writeRow_(sh, d, name);
     return { ok: true, extra: d.extra };

@@ -366,6 +366,15 @@
   .xopt-p{color:var(--sat);font-weight:600;}
   .xmenu-note{font-size:12px;margin-top:10px;text-align:left;}
   .adm-x{color:var(--sat)!important;}
+  .st-edit{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;}
+  .st-edit::after{content:' ✎';font-size:.9em;opacity:.7;}
+  .st-note{font-size:12px;margin-top:8px;text-align:left;}
+  .modal.st-modal #modalBtns{flex-wrap:wrap;}
+  .day-pop{position:absolute;z-index:40;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 10px;border-radius:10px;
+       background:var(--ink);color:var(--bg);font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap;}
+  .day-pop[hidden]{display:none;}
+  .day-pop .dp-d b{margin-right:2px;}
+  .day-pop button.dp-go{padding:4px 10px;border:none;border-radius:14px;background:var(--sat);color:#fff;font-size:12px;font-weight:700;cursor:pointer;}
   .status{text-align:center;font-size:12.5px;color:var(--muted);padding:26px;}
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(80px);
        background:var(--ink);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;opacity:0;transition:all .25s;z-index:60;}
@@ -409,7 +418,7 @@
   </div>
   <div class="summary">
     <div class="stat click" id="statLast" data-it="lastT" title="오늘 읽을 Day로 이동"><div class="v" id="lastV">—</div><div class="k" data-i="lastK">마지막 읽기</div></div>
-    <div class="stat click" id="statPct" data-it="pctT" title="마지막 체크 위치로 이동"><div class="v" id="pctV">0%</div><div class="k" id="roundStartV">시작: —</div></div>
+    <div class="stat click" id="statPct" data-it="pctT" title="마지막 체크 위치로 이동"><div class="v" id="pctV">0%</div><div class="k st-edit" id="roundStartV" data-it="stTip" title="시작일 변경">시작: —</div></div>
     <div class="stat click" id="statCnt" data-it="cntT" title="읽기 현황 보기"><div class="v" id="cntV">0 / 1189</div><div class="k" data-i="cntK">읽은 장</div></div>
     <div class="stat click" id="statRound" data-it="roundT" title="완독 기록 보기"><div class="v" id="roundV">0독</div><div class="k" data-i="roundK">현재 완독</div></div>
   </div>
@@ -471,6 +480,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   Object.assign(I18N,{"admLogin": ["🔐 관리자 로그인", "🔐 Admin sign-in"], "admPwT": ["관리자 비밀번호", "Admin password"], "admPwMsg": ["관리자 비밀번호를 입력하세요.", "Enter the admin password."], "ADMIN_WRONG": ["비밀번호가 맞지 않습니다", "Incorrect password"], "ADMIN_OFF": ["관리자 기능이 설정되지 않았습니다 (Apps Script 스크립트 속성 ADMIN_PW)", "Admin is not configured (Apps Script property ADMIN_PW)"], "NAME_RESERVED": ["\"admin\"은 참여자 이름으로 쓸 수 없습니다", "\"admin\" cannot be used as a reader name"], "NO_USER": ["해당 참여자를 찾을 수 없습니다", "Reader not found"], "admTitle": ["👑 관리자 · 읽기 현황", "👑 Admin · Reading status"], "admSummary": ["참여자 {0}명 · 평균 진행률 {1}% · 최근 7일 읽은 사람 {2}명", "{0} readers · avg {1}% · {2} read in the last 7 days"], "admThName": ["참여자", "Reader"], "admThProg": ["진행", "Progress"], "admThLast": ["마지막 읽기", "Last read"], "admThPin": ["PIN", "PIN"], "admDay": ["{0}일 · Day {1}", "{0}d · Day {1}"], "admNoStart": ["시작 전", "Not started"], "admPinOn": ["설정", "Set"], "admPinOff": ["미설정", "Not set"], "admPinReset": ["초기화", "Reset"], "admRestore": ["복구", "Restore"], "admArchived": ["보관", "Archived"], "admTip": ["이름을 누르면 그 사람의 화면을 읽기 전용으로 볼 수 있습니다. PIN 표시를 누르면 새 PIN을 지정하거나 초기화할 수 있습니다.", "Tap a name to view that reader’s screen (read-only). Tap the PIN badge to set or reset a PIN."], "admResetQ": ["\"{0}\"의 PIN을 초기화할까요?", "Reset the PIN for \"{0}\"?"], "admResetMsg": ["초기화하면 그 사람이 다음에 이름을 선택할 때 새 PIN을 정하게 됩니다. 읽기 기록은 그대로 유지됩니다.", "They will set a new PIN the next time they select their name. Reading records are kept."], "admResetDone": ["\"{0}\"의 PIN을 초기화했습니다", "PIN for \"{0}\" has been reset"], "admRestoreDone": ["\"{0}\"을(를) 목록에 복구했습니다", "\"{0}\" has been restored"], "admLogout": ["관리자 나가기", "Sign out admin"], "admBar": ["👁 {0} · 읽기 전용", "👁 {0} · read-only"], "admList": ["목록", "List"], "admExit": ["나가기", "Exit"], "adminRO": ["관리자 보기에서는 바꿀 수 없습니다", "Read-only in admin view"], "admOut": ["관리자에서 나왔습니다", "Signed out of admin"]});
   Object.assign(I18N,{"admThRound": ["완독", "Done"], "admSortRecent": ["최근 체크순", "Recent"], "admSortName": ["가나다순", "A–Z"], "admSearchPh": ["이름 검색", "Search"], "admPinT": ["\"{0}\" PIN 지정", "Set PIN for \"{0}\""], "admPinMsg": ["새 PIN 숫자 4자리를 입력하세요. 본인에게 알려 주시면 바로 사용할 수 있습니다.", "Enter a new 4-digit PIN and let the reader know."], "admPinMsgReset": ["또는 [PIN 초기화]를 누르면, 본인이 다음에 이름을 선택할 때 직접 새 PIN을 정합니다.", "Or tap [Reset PIN] so the reader sets a new one next time."], "admPinSave": ["저장", "Save"], "admPinResetBtn": ["PIN 초기화", "Reset PIN"], "admPinSaved": ["\"{0}\"의 PIN을 {1}(으)로 지정했습니다", "PIN for \"{0}\" set to {1}"], "admPinClickT": ["눌러서 PIN 지정·초기화", "Tap to set or reset the PIN"]});
   Object.assign(I18N,{"xTab": ["PRS", "PRS"], "xTabSm": ["스케줄", "plans"], "xTabT": ["PRS 스케줄 (기본 기록과 별도)", "PRS schedules (tracked separately)"], "xMenuT": ["PRS 스케줄", "PRS schedules"], "xMenuNote": ["기본 플랜(1,189장) 기록과 별도로, 스케줄마다 따로 기록됩니다. 기본 플랜으로 돌아가려면 30~365일 중 하나를 누르세요.", "Each schedule is tracked separately from your 1,189-chapter plan. Tap 30–365 to return to it."], "xd_prsn20": ["365세션 · 하루 약 20분 · 신약 2회(1~70, 296~365세션) · 구약 1회(71~295세션) · 매일 시편 1편 · PRS 앱 「성경 순서별 20분」 기준", "365 sessions · ~20 min/day · NT twice (1–70, 296–365) · OT once (71–295) · a Psalm every day · per the PRS app’s 20-minute canonical plan"], "xd_prs365": ["365일 · 구약·신약·시편 각 1회 · 마태복음으로 시작해 요한계시록으로 마침 · 한 책씩 이어 읽기(약 15분) · 책과 책 사이에 시편만 읽는 날(약 8분)", "365 days · OT, NT and Psalms once each · Matthew first, Revelation last · one book at a time (~15 min) · a Psalms-only day between books (~8 min)"], "xd_prs20": ["357일 · 하루 약 17분 · 구약 1회 · 신약 1회(사복음서 2회) · 시편 2회", "357 days · ~17 min/day · OT once · NT once (Gospels twice) · Psalms twice"], "xProg": ["진행 {0}% · Day {1}/{2} 완료", "{0}% · {1}/{2} days done"], "xNotYet": ["아직 시작 전", "Not started"], "kOT": ["구약", "OT"], "kNT": ["신약", "NT"], "kPS": ["시편", "Ps"], "xRep": ["{0}회", "#{0}"], "xcntK": ["완료한 Day", "Days done"], "xTodayIs": ["오늘은 Day {0} · {1}", "Today is Day {0} · {1}"], "xPlanOver": ["스케줄 기간({0}일)이 지났습니다 · 마지막 Day {0}", "The {0}-day schedule has ended · last Day {0}"], "xAllT": ["이 Day 전체 체크/해제", "Check/uncheck the whole day"], "xOpenT": ["본문 보기 (1426 성경)", "Read in 1426 Bible"], "xGo": ["본문", "Read"], "xGoNote": ["읽을 본문을 고르면 1426 성경이 열립니다. 체크는 바뀌지 않습니다.", "Pick a reading to open it in 1426 Bible. Checks are not changed."], "xOngoing": ["{0} 진행중", "on {0}"], "xUpTo": ["Day {0}까지 ({1})", "up to Day {0} ({1})"], "xTotal": ["누적 Day {0} / {1} 완료 ({2}%)", "Day {0} / {1} done ({2}%)"], "xFirstToday": ["오늘 첫 읽기 · Day {0}", "First reading today · Day {0}"], "xRemain": ["남은 Day {0}개 · 남은 낭독 약 {1}", "{0} days left · about {1} of reading"], "xMissed": ["지난 Day 중 덜 읽은 Day {0}개", "{0} unfinished past days"], "xNoMissed": ["밀린 Day가 없습니다", "No unfinished past days"], "xGoMissed": ["첫 Day로", "Go to first"], "xHM": ["{0}시간 {1}분", "{0}h {1}m"], "xM": ["{0}분", "{0} min"], "xSwitched": ["{0} 스케줄로 전환했습니다", "Switched to {0}"], "xBack": ["기본 플랜으로 돌아왔습니다", "Back to the base plan"], "xItems": ["읽은 항목 {0} / {1}", "Readings {0} / {1}"], "xRestartMsg": ["이 스케줄의 체크를 모두 지우고 처음부터 시작합니다. 기본 플랜 기록과 완독 기록은 그대로 남습니다.", "Clears this schedule’s checks and starts over. Your base plan and completion history stay."], "xNewRoundMsg": ["이 스케줄의 체크를 모두 해제하고 처음부터 다시 시작합니다.", "All checks in this schedule will be cleared."]});
+  Object.assign(I18N,{"stT": ["시작일 정하기", "Set start date"], "stMsg": ["이 플랜을 언제부터 시작할까요? Day마다 날짜가 이 날짜 기준으로 표시됩니다.", "When does this plan start? Each Day’s date is counted from it."], "stNote": ["정하지 않으면 처음 체크한 날이 시작일이 됩니다. 나중에 상단 '시작' 글자를 눌러 바꿀 수 있습니다.", "If not set, your first check becomes the start date. Tap “Start” at the top to change it later."], "stEditT": ["시작일 변경", "Change start date"], "stEditMsg": ["날짜를 바꾸면 Day별 날짜만 다시 계산되고, 체크 기록은 그대로 남습니다.", "Only the Day dates are recalculated; your checks stay as they are."], "stSave": ["이 날짜로", "Use this date"], "stToday": ["오늘로", "Today"], "stLater": ["나중에", "Later"], "stClear": ["첫 체크일로", "Use first check"], "stSaved": ["시작일: {0}", "Start date: {0}"], "stCleared": ["시작일을 비웠습니다 (첫 체크일이 시작일)", "Start cleared (first check will set it)"], "stTip": ["시작일 변경", "Change start date"], "beforeStart": ["시작 {0}일 전입니다 (시작일 {1})", "{0} days before start ({1})"], "dpGo": ["본문 이동", "Open text"], "dpNoStart": ["시작일 미정", "No start date"]});
   // ── 한/영 표시 ──
   var LANG=(function(){ try{ var v=localStorage.getItem('bibleCheckLang'); if(v==='ko'||v==='en')return v; }catch(e){}
     return /^ko/i.test(navigator.language||'ko')?'ko':'en'; })();
@@ -966,13 +976,13 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   }
   function xDayItems(d){ var out=[]; xDays()[d-1].forEach(function(it,slot){ if(it)out.push(itemId(d,slot)); }); return out; }
   function xDayDone(d){ return xDayItems(d).every(function(id){ return xst.set[id]; }); }
-  function xTodayDay(){ if(!xst.s)return 0; var d=daysSince(xst.s); d=(d===null?0:d)+1; return Math.max(1,d); }
-  function xDateOf(d){
-    if(!xst.s)return '';
-    var a=addDays(String(xst.s).slice(0,10),d-1).split('-'), dt=new Date(+a[0],+a[1]-1,+a[2]);
+  function xTodayDay(){ if(!xst.s)return 0; var d=daysSince(xst.s); if(d!==null&&d<0)return 0; d=(d===null?0:d)+1; return Math.max(1,d); }
+  function mdw(dstr){
+    var a=String(dstr).slice(0,10).split('-'), dt=new Date(+a[0],+a[1]-1,+a[2]);
     var wd=(LANG==='en'?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['일','월','화','수','목','금','토'])[dt.getDay()];
-    return (+a[1])+'.'+(+a[2])+' ('+wd+')';
+    return (+a[1])+'/'+(+a[2])+' ('+wd+')';
   }
+  function xDateOf(d){ return xst.s?mdw(addDays(String(xst.s).slice(0,10),d-1)):''; }
   var XSEC=30;
   function renderX(){
     var days=xDays(), N=days.length, rep=xRepeats(), today=xTodayDay(), html='', K=['kOT','kNT','kPS'];
@@ -1084,7 +1094,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   function xDoReset(name,sched,msgKey){
     return enqueue(function(){ return api({action:'xreset',name:name,pin:getPin(name),sched:sched}); }).then(function(res){
       if(name!==curName||sched!==XS)return;
-      XDATA=res.extra||XDATA; loadX(); render(); window.scrollTo({top:0,behavior:'smooth'}); toast(t(msgKey));
+      XDATA=res.extra||XDATA; loadX(); render(); window.scrollTo({top:0,behavior:'smooth'}); toast(t(msgKey)); setTimeout(function(){ askStart('new'); },400);
     }).catch(function(err){ toast(t('resetFail',err.message)); });
   }
   function xRestart(){
@@ -1103,6 +1113,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   }
   function xToday(){
     if(!xst.s){ toast(t('noStart')); return; }
+    var ds=daysSince(xst.s); if(ds!==null&&ds<0){ xScrollToDay(1,true); toast(t('beforeStart',-ds,fmtDate(xst.s))); return; }
     var N=xDays().length, d=xTodayDay(), over=d>N; if(over)d=N;
     xScrollToDay(d,true);
     toast(over?t('xPlanOver',N):t('xTodayIs',d,xDayLabel(d)));
@@ -1145,7 +1156,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   }
   function openXMenu(){
     var h='<div class="xmenu">';
-    ['prs20','prs365','prsn20'].concat(Object.keys(XSCHED).filter(function(k){ return ['prs20','prs365','prsn20'].indexOf(k)<0; })).forEach(function(id){
+    ['prsn20','prs20','prs365'].concat(Object.keys(XSCHED).filter(function(k){ return ['prsn20','prs20','prs365'].indexOf(k)<0; })).forEach(function(id){
       var x=(XDATA[id])||{}, n=String(x.m||'').split(',').filter(function(v){return v!=='';}).length, tot=xTotalItems(id);
       h+='<button class="xopt'+(XS===id?' cur':'')+'" data-x="'+id+'"><b>'+esc(xTitle(id))+'</b><span>'+t('xd_'+id)+'</span>'
         +'<span class="xopt-p">'+(n||x.s?t('xProg',n>=tot?100:Math.floor(n/tot*100),xDaysDoneOf(id,x),XSCHED[id].d.length):t('xNotYet'))+'</span></button>';
@@ -1161,8 +1172,64 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   function setX(id){
     if(!XSCHED[id])return;
     XS=id; loadX(); syncTabs(); render(); scrollToLast(false); toast(t('xSwitched',xTitle()));
+    if(stateReady&&!ADMIN.viewing&&!xst.s&&!Object.keys(xst.set).length)setTimeout(function(){ askStart('new'); },300);
     if(curName&&!ADMIN.viewing) enqueue(function(){return api({action:'plan',name:curName,plan:XS+'|'+curPlan});}).catch(function(){});
   }
+
+  // ══════════ 시작일 지정·변경 (기본 플랜 · 추가 스케줄 공통) ══════════
+  function curStart(){ return XS?xst.s:roundStart; }
+  function askStart(mode){   // mode: 'new' = 처음 시작할 때, 'edit' = 변경
+    if(roGuard())return;
+    if(!curName||!stateReady)return;
+    var cur=curStart(), today=todayStr(), edit=mode==='edit';
+    var title=(edit?t('stEditT'):t('stT'))+' · '+(XS?xTitle():t('d'+curPlan));
+    var btns=[{label:t('stSave'),value:'save'},{label:t('stToday'),value:'today',ghost:true}];
+    if(edit&&cur)btns.push({label:t('stClear'),value:'clear',ghost:true});
+    btns.push({label:edit?t('cancel'):t('stLater'),value:null,ghost:true});
+    modal(title,'<p>'+(edit?t('stEditMsg'):t('stMsg'))+'</p><input id="stDate" class="name-modal" type="date" value="'+esc(String(cur||today).slice(0,10))+'">'
+      +'<p class="muted st-note">'+t('stNote')+'</p>',btns,'st-modal').then(function(v){
+      var dv=((document.getElementById('stDate')||{}).value||'');
+      if(!v)return;
+      var date=v==='today'?today:(v==='clear'?'':dv);
+      if(date&&!/^\d{4}-\d{2}-\d{2}$/.test(date))return askStart(mode);
+      saveStart(date);
+    });
+  }
+  function saveStart(date){
+    var name=curName, sched=XS;
+    var req=sched?{action:'xstart',name:name,sched:sched,date:date}:{action:'setstart',name:name,date:date};
+    enqueue(function(){ return api(req); }).then(function(res){
+      if(name!==curName||sched!==XS)return;
+      if(sched){ XDATA=res.extra||XDATA; loadX(); xst.s=date; saveXData(); render(); }
+      else{ roundStart=date; updateSummary(); }
+      toast(date?t('stSaved',fmtDate(date)):t('stCleared'));
+    }).catch(function(e){ toast(t('saveFail',errText(e.message))); });
+  }
+
+  // ══════════ 기본 플랜 Day 칩: 누르면(마우스는 올리면) 날짜 + 본문 이동 ══════════
+  var DP={el:null,day:0,hideT:0};
+  function dayPopEl(){
+    if(DP.el)return DP.el;
+    var el=document.createElement('div'); el.id='dayPop'; el.className='day-pop'; el.hidden=true; document.body.appendChild(el);
+    el.addEventListener('click',function(e){ var b=e.target.closest('.dp-go'); if(b){ var d=DP.day; hideDayPop(); openDayInBible(d); } });
+    el.addEventListener('mouseenter',function(){ clearTimeout(DP.hideT); });
+    el.addEventListener('mouseleave',function(){ DP.hideT=setTimeout(hideDayPop,250); });
+    DP.el=el; return el;
+  }
+  function showDayPop(mk){
+    var d=+mk.getAttribute('data-day'), el=dayPopEl(); clearTimeout(DP.hideT);
+    DP.day=d;
+    var date=roundStart?mdw(addDays(String(roundStart).slice(0,10),d-1)):t('dpNoStart');
+    el.innerHTML='<span class="dp-d"><b>Day '+d+'</b> '+esc(date)+'</span><button class="dp-go">'+t('dpGo')+' ↗</button>';
+    el.hidden=false;
+    var r=mk.getBoundingClientRect(), w=el.offsetWidth, h=el.offsetHeight;
+    var x=Math.min(Math.max(8,r.left+r.width/2-w/2),document.documentElement.clientWidth-w-8);
+    var y=r.top-h-6; if(y<(parseInt(getComputedStyle(document.documentElement).getPropertyValue('--stickyH'))||0)+4)y=r.bottom+6;
+    el.style.left=(x+window.pageXOffset)+'px'; el.style.top=(y+window.pageYOffset)+'px';
+  }
+  function hideDayPop(){ if(DP.el){ DP.el.hidden=true; DP.day=0; } }
+  document.addEventListener('click',function(e){ if(DP.day&&!e.target.closest('#dayPop')&&!e.target.closest('.daymark'))hideDayPop(); });
+  window.addEventListener('scroll',function(){ if(DP.day&&!(window.matchMedia&&window.matchMedia('(hover:hover)').matches))hideDayPop(); },{passive:true});
 
   function initNames(names){
     var sel=document.getElementById('nameSel'); sel.innerHTML='';
@@ -1185,11 +1252,12 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
       tab.addEventListener('click',function(){
         if(!tab.getAttribute('data-plan')){ openXMenu(); return; }
         var wasX=!!XS; XS=''; curPlan=tab.getAttribute('data-plan'); syncTabs(); render();
+        if(stateReady&&!ADMIN.viewing&&!roundStart&&!Object.keys(checkedSet).length)setTimeout(function(){ askStart('new'); },300);
         if(wasX){ scrollToLast(false); toast(t('xBack')); }
         if(curName&&!ADMIN.viewing) enqueue(function(){return api({action:'plan',name:curName,plan:curPlan});}).catch(function(){});
       });
     });
-    document.getElementById('statPct').addEventListener('click',function(){ scrollToLast(true); });
+    document.getElementById('statPct').addEventListener('click',function(e){ if(e.target.closest('#roundStartV')){ if(needState())return; askStart('edit'); return; } scrollToLast(true); });
     document.getElementById('statLast').addEventListener('click',goToday);
     document.getElementById('statRound').addEventListener('click',showCompletions);
     document.getElementById('resetBtn').addEventListener('click',confirmRestart);
@@ -1271,6 +1339,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
   }
 
   function render(){
+    if(typeof hideDayPop==='function')hideDayPop();
     var area=document.getElementById('area');
     if(!curName){area.innerHTML='<div class="status" data-i="pickFirst">'+t('pickFirst')+'</div>';updateSummary();return;}
     if(XS){ renderX(); return; }
@@ -1363,7 +1432,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     if(!roundStart){ toast(t('noStart')); return; }
     var starts=BIBLE.segments[curPlan], n=starts.length;
     var d=daysSince(roundStart); d=(d===null?0:d)+1;
-    if(d<1)d=1;
+    if(d<1){ toast(t('beforeStart',1-d,fmtDate(roundStart))); d=1; }
     var over=d>n; if(over)d=n;
     var mk=document.querySelector('.daymark[data-day="'+d+'"]'); if(!mk)return;
     var from=starts[d-1], to=(d<n?starts[d]:flat.length), els=[mk];
@@ -1441,12 +1510,21 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
     area.addEventListener('touchend',touchEnd,{passive:false});
     area.addEventListener('touchcancel',function(e){ if(t){clearTimeout(t.timer); if(t.active)endDrag(); t=null;} });
     area.addEventListener('contextmenu',function(e){ if(e.target.closest('.chip'))e.preventDefault(); });
+    area.addEventListener('mouseover',function(e){
+      if(XS||drag||Date.now()-lastTouchAt<800)return;
+      var dm=e.target.closest&&e.target.closest('.daymark'); if(dm)showDayPop(dm);
+    });
+    area.addEventListener('mouseout',function(e){
+      var dm=e.target.closest&&e.target.closest('.daymark'); if(!dm||(e.relatedTarget&&dm.contains(e.relatedTarget)))return;
+      clearTimeout(DP.hideT); DP.hideT=setTimeout(hideDayPop,300);
+    });
     area.addEventListener('click',function(e){
       if(XS){ xClick(e); return; }
       var nm=e.target.closest&&e.target.closest('.book-hdr .nm');
       if(nm){ openBookInBible(parseInt(nm.getAttribute('data-bi'),10)); return; }
       var dm=e.target.closest&&e.target.closest('.daymark'); if(!dm)return;
-      openDayInBible(parseInt(dm.getAttribute('data-day'),10));
+      if(DP.day===+dm.getAttribute('data-day')&&!(window.matchMedia&&window.matchMedia('(hover:hover)').matches)){ hideDayPop(); return; }
+      showDayPop(dm);
     });
   }
 
@@ -1566,7 +1644,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
           return enqueue(function(){ return api({action:'reset',name:name}); }).then(function(){
             if(name!==curName)return;
             checkedSet={}; lastIndex=-1; roundStart=''; render(); window.scrollTo({top:0,behavior:'smooth'});
-            toast(t('newRoundStarted'));
+            toast(t('newRoundStarted')); setTimeout(function(){ askStart('new'); },400);
           });
         });
       }).catch(function(err){ toast(t('recordFail',err.message)); });
@@ -1776,7 +1854,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzGDWzsOtM9s9JCJfxMkipV
       enqueue(function(){ return api({action:'reset',name:name}); }).then(function(){
         if(name!==curName)return;
         checkedSet={}; lastIndex=-1; roundStart=''; render(); window.scrollTo({top:0,behavior:'smooth'});
-        toast(t('restarted'));
+        toast(t('restarted')); setTimeout(function(){ askStart('new'); },400);
       }).catch(function(err){ toast(t('resetFail',err.message)); });
     });
   }
