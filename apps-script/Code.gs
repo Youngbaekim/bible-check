@@ -432,7 +432,7 @@ function extraSummary_(o) {
   var out = {};
   Object.keys(o || {}).forEach(function (k) {
     var x = o[k] || {};
-    out[k] = { n: parseCsvInts_(x.m).length, s: x.s || '', l: x.l || '', c: (x.c || []).length };
+    out[k] = { n: parseCsvInts_(x.m).filter(function (i) { return i < 100000; }).length, s: x.s || '', l: x.l || '', c: (x.c || []).length };
   });
   return out;
 }
@@ -451,7 +451,7 @@ function xSet_(p) {
   var done = String(p.done) === 'true' || p.done === true;
   var date = String(p.date || '').trim();
   var last = parseInt(p.last, 10);
-  var idx = parseCsvInts_(p.items).filter(function (x) { return x >= 0 && x < 5000; });
+  var idx = parseCsvInts_(p.items).filter(function (x) { return x >= 0 && x < 10000000; });   // 장 단위 키(100000+) 포함
   if (!idx.length) throw new Error('잘못된 항목 번호입니다.');
   return withLock_(function () {
     var sh = getSheet_();
